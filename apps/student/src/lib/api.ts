@@ -861,6 +861,21 @@ function normalizeCourse(item: any): Course {
     item?.preview_video_url;
   const progressValue =
     item?.progress ?? item?.progress_percentage ?? item?.completion_percentage ?? item?.completion;
+  const timeframeDaysValue = Number(item?.timeframe_days);
+  const timeframeDays =
+    Number.isFinite(timeframeDaysValue) && timeframeDaysValue > 0
+      ? timeframeDaysValue
+      : undefined;
+  const courseDuration =
+    timeframeDays !== undefined
+      ? `${timeframeDays} ${timeframeDays === 1 ? "day" : "days"}`
+      : formatCourseDuration(
+          item?.duration ??
+            item?.duration_seconds ??
+            item?.course_duration ??
+            item?.total_duration ??
+            item?.timeframe,
+        );
 
   return {
     id: item?.id ?? item?.slug ?? `${item?.title ?? "course"}-${Math.random()}`,
@@ -877,8 +892,7 @@ function normalizeCourse(item: any): Course {
     category: String(category),
     level: item?.level ? normalizeLevel(item?.level) : undefined,
     duration: courseDuration,
-    timeframeDays:
-      Number.isFinite(timeframeDays) && timeframeDays > 0 ? timeframeDays : undefined,
+    timeframeDays,
     students,
     rating,
     reviews,
