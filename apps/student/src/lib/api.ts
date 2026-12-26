@@ -550,17 +550,6 @@ export function getProfile() {
     const response = await apiRequest<{ profile: any }>("/me/");
     const profile = response.profile;
     const metadata = session?.user?.metadata ?? {};
-    const timeframeDays = Number(item?.timeframe_days);
-    const courseDuration =
-      Number.isFinite(timeframeDays) && timeframeDays > 0
-        ? `${timeframeDays} ${timeframeDays === 1 ? "day" : "days"}`
-        : formatCourseDuration(
-            item?.duration ??
-              item?.duration_seconds ??
-              item?.course_duration ??
-              item?.total_duration ??
-              item?.timeframe,
-          );
 
     return {
       ...profile,
