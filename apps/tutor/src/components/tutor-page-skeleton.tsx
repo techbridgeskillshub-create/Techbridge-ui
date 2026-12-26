@@ -72,22 +72,58 @@ export function TutorPageSkeleton({
         aria-busy="true"
         aria-label="Loading course builder"
       >
-        <div className="mb-6 flex gap-2 overflow-hidden rounded-xl border border-border bg-card p-2">
-          {[0, 1, 2, 3].map((item) => (
-            <Skeleton key={item} className="h-10 w-32 shrink-0 rounded-lg" />
-          ))}
+        <div className="mb-6 rounded-[14px] bg-card px-3 py-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:px-10 sm:pb-6 sm:pt-7">
+          <ol className="flex items-start">
+            {["Details", "Outcomes", "Curriculum", "Learning Plan", "Status"].map((label) => (
+              <li key={label} className="flex min-w-0 flex-1 flex-col items-center">
+                <Skeleton className="mb-2.5 h-8 w-8 rounded-full sm:h-10 sm:w-10" />
+                <Skeleton className="h-3.5 w-12 max-w-[80%] rounded sm:w-20" />
+              </li>
+            ))}
+          </ol>
         </div>
-        <section className="rounded-xl border border-border bg-card p-4 sm:p-8">
-          <Skeleton className="mb-6 h-6 w-24" />
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {[0, 1, 2, 3].map((item) => (
-              <div key={item} className="space-y-2">
-                <Skeleton className="h-4 w-28" />
+        <section className="rounded-xl border border-border bg-card p-4 shadow-[0_1px_3px_rgba(0,0,0,0.1)] sm:p-8">
+          <Skeleton className="mb-6 h-7 w-24" />
+          <div className="border-t border-border pt-5">
+            <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
+              {[0, 1].map((item) => (
+                <div key={item} className="space-y-2">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-12 w-full rounded-lg" />
+                </div>
+              ))}
+              <div className="space-y-2 md:col-span-2">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-24 w-full rounded-lg" />
+              </div>
+              <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3 md:col-span-2">
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-36" />
+                  <Skeleton className="h-3 w-72 max-w-[70vw]" />
+                </div>
+                <Skeleton className="h-5 w-5 rounded" />
+              </div>
+              <div className="space-y-2 md:col-span-2">
+                <Skeleton className="h-4 w-40" />
                 <Skeleton className="h-12 w-full rounded-lg" />
               </div>
-            ))}
+              <div className="space-y-3 md:col-span-2">
+                <Skeleton className="h-4 w-52" />
+                <Skeleton className="h-11 w-full rounded-lg" />
+                <Skeleton className="h-11 w-full rounded-lg" />
+              </div>
+              {[0, 1, 2, 3].map((item) => (
+                <div key={item} className="space-y-2">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-12 w-full rounded-lg" />
+                </div>
+              ))}
+            </div>
           </div>
         </section>
+        <div className="mt-6 flex justify-end">
+          <Skeleton className="h-11 w-28 rounded-lg" />
+        </div>
       </div>
     );
   }

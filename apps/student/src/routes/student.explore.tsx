@@ -275,6 +275,17 @@ function Explore() {
         : activeTab === "recommended"
           ? recommendedCourses
           : filteredCourses;
+  useEffect(() => {
+    if (
+      activeTab === "my-courses" &&
+      !enrollmentsLoading &&
+      myCourses.length === 0 &&
+      filteredCourses.length > 0
+    ) {
+      setActiveTab("all");
+    }
+  }, [activeTab, enrollmentsLoading, myCourses.length, filteredCourses.length]);
+
   const toggleSaved = (slug: string) => {
     const course = courses.find((item) => item.slug === slug);
     if (!course) return;
@@ -709,7 +720,7 @@ function CourseCard({
           </span>
         </div>
         <p className="mb-3 truncate text-[10px] text-muted-foreground sm:text-[11px]">
-          Instructor: {course.instructor}
+          By {course.instructor && !/^(Instructor|Tutor)$/i.test(course.instructor) ? course.instructor : "Tutor"}
         </p>
 
         <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-medium text-muted-foreground sm:gap-3 sm:text-[11px]">

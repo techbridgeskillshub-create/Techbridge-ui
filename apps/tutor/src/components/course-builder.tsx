@@ -585,7 +585,7 @@ export function CourseBuilder({
             ? { text: currentLesson.notesText.trim() }
             : undefined,
           content_url: currentLesson.contentUrl.trim() || undefined,
-          xp_value: currentLesson.xpReward,
+          xp_value: 0,
         };
         const lessonResponse = currentLesson.id
           ? await api.updateTutorLesson(currentLesson.id, lessonPayload)
@@ -718,15 +718,10 @@ export function CourseBuilder({
       modules.some(
         (module) =>
           !module.title.trim() ||
-          module.lessons.some(
-            (lesson) =>
-              !lesson.title.trim() || !Number.isInteger(lesson.xpReward) || lesson.xpReward < 0,
-          ),
+          module.lessons.some((lesson) => !lesson.title.trim()),
       )
     ) {
-      throw new Error(
-        "Every module and lesson needs a title, and lesson XP must be a non-negative whole number.",
-      );
+      throw new Error("Every module and lesson needs a title.");
     }
     await saveCurriculum(editingId);
     setSaveMessage("Course content saved.");
@@ -1291,7 +1286,7 @@ export function CourseBuilder({
                                   className="min-w-0 flex-1 rounded-lg border border-[#e5e7eb] bg-white px-3 py-2 text-sm text-[#1f2937] outline-none focus:border-[#00c17a] dark:border-[#293b30] dark:bg-[#111b16] dark:text-white"
                                 />
                                 <span className="shrink-0 text-xs text-[#6b7280] dark:text-[#a6b8aa]">
-                                  {lesson.type} · {lesson.xpReward} XP
+                                  {lesson.type}
                                 </span>
                                 <button
                                   type="button"
@@ -1317,7 +1312,7 @@ export function CourseBuilder({
                               </div>
                               {lesson.open && (
                                 <div className="space-y-2 px-3 pb-3 pt-2">
-                                  <div className="grid gap-2 sm:grid-cols-[1fr_2fr_100px]">
+                                  <div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
                                     <select
                                       aria-label={`Module ${moduleIndex + 1}, lesson ${lessonIndex + 1} type`}
                                       value={lesson.type}
@@ -1369,33 +1364,6 @@ export function CourseBuilder({
                                       }
                                       placeholder="Link to lesson media (optional)"
                                       className="min-w-0 rounded-lg border border-[#e5e7eb] bg-white px-3 py-2 text-sm dark:border-[#293b30] dark:bg-[#111b16] dark:text-white"
-                                    />
-                                    <input
-                                      aria-label={`Module ${moduleIndex + 1}, lesson ${lessonIndex + 1} XP`}
-                                      type="number"
-                                      min="0"
-                                      step="1"
-                                      value={lesson.xpReward}
-                                      onChange={(event) =>
-                                        updateModules((items) =>
-                                          items.map((item, index) =>
-                                            index === moduleIndex
-                                              ? {
-                                                  ...item,
-                                                  lessons: item.lessons.map((entry, entryIndex) =>
-                                                    entryIndex === lessonIndex
-                                                      ? {
-                                                          ...entry,
-                                                          xpReward: Number(event.target.value),
-                                                        }
-                                                      : entry,
-                                                  ),
-                                                }
-                                              : item,
-                                          ),
-                                        )
-                                      }
-                                      className="rounded-lg border border-[#e5e7eb] bg-white px-3 py-2 text-sm dark:border-[#293b30] dark:bg-[#111b16] dark:text-white"
                                     />
                                   </div>
                                   <textarea

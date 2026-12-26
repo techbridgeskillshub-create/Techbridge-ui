@@ -271,42 +271,84 @@ export function CourseDetailsView({
   }
 
   function downloadSyllabus() {
-    const pdf = new jsPDF();
+    const pdf = new jsPDF({ unit: "mm", format: "a4" });
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
     const margin = 18;
-    const lineWidth = 174;
-    let y = 20;
-    const write = (text: string, size = 11, gap = 6) => {
+    const contentWidth = pageWidth - margin * 2;
+    let y = 22;
+
+    const ensureSpace = (height: number) => {
+      if (y + height <= pageHeight - 18) return;
+      pdf.addPage();
+      y = 20;
+    };
+    const text = (value: string, size: number, options?: { bold?: boolean; color?: [number, number, number]; indent?: number }) => {
+      ensureSpace(size * 0.42 + 3);
+      pdf.setFont("helvetica", options?.bold ? "bold" : "normal");
       pdf.setFontSize(size);
-      const lines = pdf.splitTextToSize(text, lineWidth);
-      pdf.text(lines, margin, y);
-      y += lines.length * (size * 0.45) + gap;
-      if (y > 275) {
-        pdf.addPage();
-        y = 20;
-      }
+      pdf.setTextColor(...(options?.color ?? [48, 61, 55]));
+      const lines = pdf.splitTextToSize(value, contentWidth - (options?.indent ?? 0));
+      pdf.text(lines, margin + (options?.indent ?? 0), y);
+      y += lines.length * (size * 0.43) + 3;
+    };
+    const section = (title: string) => {
+      ensureSpace(12);
+      y += 3;
+      pdf.setFillColor(31, 110, 92);
+      pdf.roundedRect(margin, y - 5, contentWidth, 8, 2, 2, "F");
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(11);
+      pdf.setTextColor(255, 255, 255);
+      pdf.text(title.toUpperCase(), margin + 4, y);
+      y += 8;
     };
 
-    write(course.title, 20, 10);
-    write(course.description || "Course syllabus", 11, 10);
-    courseDetails.forEach(({ l, v }) => write(`${l}: ${v}`, 10, 4));
+    pdf.setFillColor(31, 110, 92);
+    pdf.roundedRect(margin, 12, contentWidth, 28, 3, 3, "F");
+    pdf.setTextColor(255, 255, 255);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(18);
+    pdf.text(pdf.splitTextToSize(course.title, contentWidth - 12), margin + 6, 27);
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(9);
+    pdf.text("TECHBRIDGE COURSE SYLLABUS", margin + 6, 35);
+    y = 48;
+
+    text(course.description || "Course syllabus", 10, { color: [79, 92, 86] });
+    section("Course details");
+    courseDetails.forEach(({ l, v }) => text(`${l}: ${v}`, 10));
     if (course.learningOutcomes?.length) {
-      write("Outcomes", 14, 6);
-      course.learningOutcomes.forEach((outcome: string) => write(`• ${outcome}`, 10, 3));
+      section("Learning outcomes");
+      course.learningOutcomes.forEach((outcome) => text(outcome, 10, { indent: 3 }));
     }
     if (course.requirements?.length) {
-      write("Requirements", 14, 6);
-      course.requirements.forEach((requirement: string) => write(`• ${requirement}`, 10, 3));
+      section("Requirements");
+      course.requirements.forEach((requirement) => text(requirement, 10, { indent: 3 }));
     }
-    write("Course curriculum", 14, 6);
+    section("Course curriculum");
     if (modules.length) {
       modules.forEach((module, index) => {
-        write(`Module ${index + 1}: ${module.title}`, 12, 4);
-        (module.lessons ?? []).forEach((lesson) =>
-          write(`• ${lesson.title}${lesson.duration ? ` (${lesson.duration})` : ""}`, 10, 3),
+        text(`Module ${index + 1}: ${module.title}`, 12, { bold: true, color: [31, 110, 92] });
+        (module.lessons ?? []).forEach((lesson, lessonIndex) =>
+          text(`${lessonIndex + 1}. ${lesson.title}${lesson.duration ? ` — ${lesson.duration}` : ""}`, 10, { indent: 4 }),
         );
+        y += 2;
       });
     } else {
-      write("No modules or lessons have been added yet.", 10, 3);
+      text("No modules or lessons have been added yet.", 10, { color: [79, 92, 86] });
+    }
+
+    const pageCount = pdf.getNumberOfPages();
+    for (let page = 1; page <= pageCount; page += 1) {
+      pdf.setPage(page);
+      pdf.setDrawColor(228, 235, 231);
+      pdf.line(margin, pageHeight - 14, pageWidth - margin, pageHeight - 14);
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(8);
+      pdf.setTextColor(120, 130, 125);
+      pdf.text("TechBridge Skills Hub", margin, pageHeight - 8);
+      pdf.text(`${page} / ${pageCount}`, pageWidth - margin, pageHeight - 8, { align: "right" });
     }
     pdf.save(`${course.slug}-syllabus.pdf`);
   }
@@ -941,9 +983,9 @@ export function CourseDetailsView({
               type="button"
               onClick={downloadSyllabus}
               disabled={loadingCurriculum || Boolean(curriculumError)}
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm font-semibold text-primary transition hover:border-primary/35 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Download className="h-3.5 w-3.5" /> Download syllabus (PDF)
+              <Download className="h-4 w-4" /> Download syllabus PDF
             </button>
           </div>
         </aside>

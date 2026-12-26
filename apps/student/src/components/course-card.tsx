@@ -60,7 +60,9 @@ export function CourseCard({ course, href }: { course: Course; href?: string }) 
             <div className="-mr-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#8dc0b0] text-[9px] font-semibold text-[#1a4a3d]">
               {primaryInitials}
             </div>
-            <span className="ml-1 text-[0.6rem] text-[#3d6b5d]">Instructor</span>
+            <span className="ml-1 max-w-[170px] truncate text-[0.6rem] text-[#3d6b5d]">
+              By {course.instructor && !/^(Instructor|Tutor)$/i.test(course.instructor) ? course.instructor : "Tutor"}
+            </span>
           </div>
 
           <span className="inline-flex items-center gap-1 rounded-full bg-[#1f6e5c] px-4 py-1 text-[0.65rem] font-medium text-white transition-colors group-hover:bg-[#155a4a]">

@@ -227,11 +227,8 @@ function AdminLessons() {
       return;
     }
     const position = Number(form.position);
-    const xpValue = Number(form.xp_value);
-    if (!Number.isInteger(position) || position < 1 || !Number.isInteger(xpValue) || xpValue < 0) {
-      setError(
-        "Position must be a positive whole number and XP must be a non-negative whole number.",
-      );
+    if (!Number.isInteger(position) || position < 1) {
+      setError("Position must be a positive whole number.");
       return;
     }
 
@@ -241,7 +238,7 @@ function AdminLessons() {
       type: form.type,
       notes: { content: form.notes.trim() },
       ...(form.content_url.trim() ? { content_url: form.content_url.trim() } : {}),
-      xp_value: xpValue,
+      xp_value: 0,
     };
 
     setSaving(true);
@@ -496,7 +493,7 @@ function AdminLessons() {
                     {lesson.position}. {lesson.title}
                   </p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {lesson.type} · {lesson.xp_value} XP
+                    {lesson.type}
                   </p>
                 </div>
                 <button
@@ -573,17 +570,6 @@ function LessonEditor({
             step="1"
             value={form.position}
             onChange={(event) => updateForm("position", event.target.value)}
-            className={`${fieldClass} mt-1`}
-          />
-        </label>
-        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-          XP value
-          <input
-            type="number"
-            min="0"
-            step="1"
-            value={form.xp_value}
-            onChange={(event) => updateForm("xp_value", event.target.value)}
             className={`${fieldClass} mt-1`}
           />
         </label>

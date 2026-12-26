@@ -154,6 +154,7 @@ export type Course = {
   category: string;
   level?: "General" | "Beginner" | "Intermediate" | "Advanced";
   duration: string;
+  timeframeDays?: number;
   students: number;
   rating: number;
   reviews: number;
@@ -549,6 +550,18 @@ export function getProfile() {
     const response = await apiRequest<{ profile: any }>("/me/");
     const profile = response.profile;
     const metadata = session?.user?.metadata ?? {};
+    const timeframeDays = Number(item?.timeframe_days);
+    const courseDuration =
+      Number.isFinite(timeframeDays) && timeframeDays > 0
+        ? `${timeframeDays} ${timeframeDays === 1 ? "day" : "days"}`
+        : formatCourseDuration(
+            item?.duration ??
+              item?.duration_seconds ??
+              item?.course_duration ??
+              item?.total_duration ??
+              item?.timeframe,
+          );
+
     return {
       ...profile,
       first_name: metadata.first_name ?? profile?.first_name,
@@ -874,13 +887,9 @@ function normalizeCourse(item: any): Course {
     instructorTitle: instructorTitle ?? "Course instructor",
     category: String(category),
     level: item?.level ? normalizeLevel(item?.level) : undefined,
-    duration: formatCourseDuration(
-      item?.duration ??
-        item?.duration_seconds ??
-        item?.course_duration ??
-        item?.total_duration ??
-        item?.timeframe,
-    ),
+    duration: courseDuration,
+    timeframeDays:
+      Number.isFinite(timeframeDays) && timeframeDays > 0 ? timeframeDays : undefined,
     students,
     rating,
     reviews,

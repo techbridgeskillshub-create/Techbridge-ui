@@ -1117,8 +1117,7 @@ export function StudyInterface({
           ),
         })),
       );
-      const lessonXp = Math.max(0, Number(lesson.xp_value ?? 0));
-      setXpRewardMessage(lessonXp > 0 ? `Lesson complete. +${lessonXp} XP` : "Lesson complete.");
+      setXpRewardMessage("Lesson complete.");
       return true;
     } catch (completionFailure) {
       setCompletionError(

@@ -41,7 +41,10 @@ export function StudentCoursesSkeleton() {
 
       <div className="student-courses-skeleton-grid grid w-full grid-cols-1 gap-3 px-1 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
         {[0, 1, 2, 3, 4, 5].map((item) => (
-          <div key={item} className="student-courses-skeleton-card">
+          <div
+            key={item}
+            className="student-courses-skeleton-card flex min-w-0 flex-col overflow-hidden rounded-[10px] border border-border bg-card"
+          >
             <div className="relative h-[105px] shrink-0 overflow-hidden rounded-t-[10px] bg-secondary sm:h-[140px]">
               <Skeleton className="h-full w-full rounded-none" />
               <Skeleton className="absolute right-2.5 top-2.5 h-[30px] w-[30px] rounded-full" />
@@ -58,7 +61,10 @@ export function StudentCoursesSkeleton() {
                 <Skeleton className="h-3 w-16" />
                 <Skeleton className="h-3 w-20" />
               </div>
-              <Skeleton className="mt-auto h-10 w-full rounded-lg" />
+              <div className="mt-auto flex items-center justify-between gap-2">
+                <Skeleton className="h-5 w-16 rounded" />
+                <Skeleton className="h-8 w-24 rounded-md" />
+              </div>
             </div>
           </div>
         ))}
