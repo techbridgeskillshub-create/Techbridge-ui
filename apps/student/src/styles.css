@@ -1630,6 +1630,38 @@ html[data-theme="light"] .student-top-app-bar .student-mobile-menu-button:hover 
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    background: #166534 !important;
+    background-color: #166534 !important;
+    color: #fff;
+  }
+
+  html[data-theme="light"] .student-mobile-sidebar,
+  html[data-theme="light"] .student-mobile-sidebar.student-sidebar,
+  .dark .student-mobile-sidebar,
+  .dark .student-mobile-sidebar .student-sidebar-footer {
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    background: #166534 !important;
+    background-color: #166534 !important;
+  }
+
+  html[data-theme="light"] .student-mobile-sidebar .student-sidebar-profile,
+  html[data-theme="light"] .student-mobile-sidebar .student-sidebar-nav,
+  html[data-theme="light"] .student-mobile-sidebar .student-sidebar-footer {
+    background: #166534 !important;
+    background-color: #166534 !important;
+  }
+
+  .student-mobile-sidebar .student-mobile-close {
+    border-color: rgba(255, 255, 255, 0.24);
+    background: rgba(0, 0, 0, 0.12);
+    color: #fff;
+  }
+
+  .student-mobile-sidebar .student-mobile-close:hover {
+    border-color: rgba(255, 255, 255, 0.38);
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
   }
 
   .student-mobile-header {
