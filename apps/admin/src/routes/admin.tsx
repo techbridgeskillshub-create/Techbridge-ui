@@ -38,6 +38,7 @@ import {
 import { PortalShell } from "@/components/portal-shell";
 import { AdminAuthPage } from "@/components/admin-auth-page";
 import { clearStoredSession, getCurrentUser, getStoredSession, isAccessTokenExpired, logout as apiLogout } from "@/lib/api";
+import { getAccessTokenExpirationTime } from "../../../auth-resilience";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -177,6 +178,71 @@ function AdminLayout() {
       cancelled = true;
     };
   }, [onLoginPage, router]);
+
+  useEffect(() => {
+    if (!user) return;
+    let timeout: number | undefined;
+    let active = true;
+
+    const scheduleSessionCheck = (retryDelay = 0) => {
+      const session = getStoredSession();
+      if (!session?.refresh) {
+        clearStoredSession();
+        setUser(null);
+        if (!onLoginPage) void router.navigate({ to: "/admin" });
+        return;
+      }
+      const expirationTime = getAccessTokenExpirationTime(session.access);
+      const delay = Math.max(
+        retryDelay,
+        !session.access
+          ? 0
+          : expirationTime === null
+            ? 30_000
+            : Math.max(0, expirationTime - Date.now() - 30_000),
+      );
+      timeout = window.setTimeout(async () => {
+        try {
+          const profile = await getCurrentUser();
+          const role = typeof profile?.role === "string" ? profile.role.toLowerCase() : "";
+          if (!ALLOWED_ROLES.includes(role)) {
+            clearStoredSession();
+            if (active) setUser(null);
+            return;
+          }
+          const displayName = profile.full_name || profile.username || profile.email || "Admin";
+          if (active) {
+            setUser({
+              name: displayName,
+              role,
+              initials: getInitials(displayName),
+              avatar: typeof profile.avatar === "string" ? profile.avatar : null,
+            });
+          }
+        } catch (error) {
+          console.error("Failed to validate the admin session:", error);
+          const currentSession = getStoredSession();
+          if (!currentSession?.refresh) {
+            clearStoredSession();
+            if (active) {
+              setUser(null);
+              if (!onLoginPage) void router.navigate({ to: "/admin" });
+            }
+            return;
+          }
+          if (active) scheduleSessionCheck(30_000);
+          return;
+        }
+        if (active) scheduleSessionCheck();
+      }, delay);
+    };
+
+    scheduleSessionCheck();
+    return () => {
+      active = false;
+      if (timeout !== undefined) window.clearTimeout(timeout);
+    };
+  }, [onLoginPage, router, user]);
 
   // Handle logout
   const handleLogout = async () => {

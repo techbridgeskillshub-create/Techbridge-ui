@@ -12,6 +12,7 @@ import {
   type ForumPost,
 } from "@/lib/api";
 import { StudentPageSkeleton } from "./student-page-skeleton";
+import { InitialsAvatar } from "../../../emerald-ui";
 
 function formatPostTime(value?: string) {
   if (!value) return "Just now";
@@ -480,13 +481,7 @@ export function ForumDiscussionInterface({
                     }`}
                   >
                     <div className="mb-1.5 flex items-center gap-2.5">
-                      <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-black/5 text-[9px] font-semibold">
-                        {avatar ? (
-                          <img src={avatar} alt="" className="h-full w-full object-cover" />
-                        ) : (
-                          author.slice(0, 2).toUpperCase()
-                        )}
-                      </span>
+                      <InitialsAvatar name={author} src={avatar} size={28} />
                       <span className="text-xs font-semibold">{author}</span>
                       <time
                         className={`ml-auto text-[10px] ${isCurrentUser ? "text-white/70" : "text-muted-foreground"}`}

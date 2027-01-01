@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getTutorCourses, getStudents } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { TutorPageSkeleton } from "@/components/tutor-page-skeleton";
+import { InitialsAvatar } from "../../../emerald-ui";
 import {
   Select,
   SelectContent,
@@ -162,29 +163,7 @@ function normalizeEnrollment(
 }
 
 function StudentAvatar({ name, avatar }: { name: string; avatar: string | null }) {
-  const [imageFailed, setImageFailed] = useState(false);
-  useEffect(() => setImageFailed(false), [avatar]);
-
-  return (
-    <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-[#fcd34d] text-xs font-semibold text-[#374151]">
-      {avatar && !imageFailed ? (
-        <img
-          src={avatar}
-          alt={`${name}'s profile`}
-          className="h-full w-full object-cover"
-          onError={() => setImageFailed(true)}
-        />
-      ) : (
-        name
-          .split(/\s+/)
-          .filter(Boolean)
-          .slice(0, 2)
-          .map((part) => part[0])
-          .join("")
-          .toUpperCase()
-      )}
-    </span>
-  );
+  return <InitialsAvatar name={name} src={avatar} size={32} />;
 }
 
 function TutorStudents() {

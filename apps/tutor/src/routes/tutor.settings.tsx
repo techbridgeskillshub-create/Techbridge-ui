@@ -15,6 +15,7 @@ import {
 import { StudentPageSkeleton } from "../../../student/src/components/student-page-skeleton";
 import { useAuth } from "@/lib/auth";
 import { rememberEmailChangeForLogin } from "../../../email-change-login";
+import { InitialsAvatar } from "../../../emerald-ui";
 
 export const Route = createFileRoute("/tutor/settings")({
   component: TutorSettings,
@@ -204,9 +205,7 @@ function TutorSettings() {
           <div className="relative px-5 pb-5 sm:px-7 sm:pb-6">
             <div className="relative z-10 -mt-12 flex flex-col items-center gap-4 text-center sm:-mt-[60px] sm:flex-row sm:items-end sm:gap-5 sm:text-left">
               <div className="settings-profile-avatar relative grid h-[92px] w-[92px] shrink-0 place-items-center overflow-hidden rounded-full border-4 border-white bg-gradient-to-br from-emerald-100 to-emerald-200 text-3xl font-bold text-[#0a5438] sm:h-[118px] sm:w-[118px]">
-                {avatarUrl
-                  ? <img src={avatarUrl} alt={`${fullName} profile`} className="absolute inset-0 h-full w-full object-cover" />
-                  : `${profile.firstName[0] ?? ""}${profile.lastName[0] ?? ""}`}
+                <InitialsAvatar name={fullName} src={avatarUrl} size="fill" />
               </div>
 
               <div className="min-w-0 flex-1 sm:pb-2">

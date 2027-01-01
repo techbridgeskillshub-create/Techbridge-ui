@@ -1,4 +1,4 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { ChevronRight, PlayCircle } from "lucide-react";
 import {
   enrollInCourse,
@@ -19,6 +19,7 @@ import {
   type CourseDetailsViewModule,
 } from "../components/course-details-view";
 import { StudentCourseDetailsSkeleton } from "../components/course-page-skeletons";
+import { useAuth } from "../lib/auth";
 
 type CourseModule = CourseDetailsViewModule;
 
@@ -111,6 +112,8 @@ const studentCourseDetailsApi: CourseDetailsViewApi = {
 
 function CourseDetailsRoute() {
   const loaderData = Route.useLoaderData();
+  const router = useRouter();
+  const { isAuthenticated } = useAuth();
   return (
     <CourseDetailsView
       course={loaderData.course}
@@ -121,6 +124,16 @@ function CourseDetailsRoute() {
       ratingSummary={loaderData.ratingSummary}
       ratingError={loaderData.ratingError}
       api={studentCourseDetailsApi}
+      isAuthenticated={isAuthenticated}
+      onAuthenticationRequired={() =>
+        void router.navigate({
+          to: "/student",
+          search: {
+            returnTo: `/student/course/${loaderData.course.slug}`,
+            intent: "signup",
+          },
+        })
+      }
       tutorPageLink={
         loaderData.instructor?.id
           ? (content) => (

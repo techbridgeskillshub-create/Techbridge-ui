@@ -47,7 +47,7 @@ import {
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeSelect } from "@/components/theme-provider";
 import { countryFlagUrl } from "../../../countries";
-import { EmeraldAndroidBottomNav } from "../../../emerald-ui";
+import { EmeraldAndroidBottomNav, InitialsAvatar } from "../../../emerald-ui";
 import { useMobileNavigation } from "../../../use-mobile-navigation";
 // import { AdSenseSlot } from "../../../adsense"; Temporarily disabled.
 
@@ -65,10 +65,6 @@ export type NavSection = {
   dividerBefore?: boolean;
   items: NavItem[];
 };
-
-function AvatarContent({ src, initials }: { src?: string | null; initials: string }) {
-  return src ? <img src={src} alt="" className="h-full w-full object-cover" /> : initials;
-}
 
 function getTutorProfileName(loaderData: unknown): string {
   if (
@@ -373,7 +369,7 @@ export function PortalShell({
               <div className="student-sidebar-profile">
                 <div className="student-sidebar-avatar-wrap">
                   <div className="student-sidebar-avatar overflow-hidden">
-                    <AvatarContent src={safeUser.avatar} initials={safeUser.initials} />
+                    <InitialsAvatar src={safeUser.avatar} name={safeUser.name} size="fill" />
                   </div>
                   <Link
                     to="/student/profile"
@@ -405,7 +401,7 @@ export function PortalShell({
                   <div
                     className={`grid h-10 w-10 place-items-center overflow-hidden rounded-full ${accentStyle.primaryBg} text-white text-sm font-semibold`}
                   >
-                    <AvatarContent src={safeUser.avatar} initials={safeUser.initials} />
+                    <InitialsAvatar src={safeUser.avatar} name={safeUser.name} size="fill" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold text-gray-900 dark:text-white">
@@ -522,7 +518,7 @@ export function PortalShell({
           <div className={`student-sidebar-profile ${desktopNavCollapsed ? "is-collapsed" : ""}`}>
             <div className="student-sidebar-avatar-wrap">
               <div className="student-sidebar-avatar overflow-hidden">
-                <AvatarContent src={safeUser.avatar} initials={safeUser.initials} />
+                <InitialsAvatar src={safeUser.avatar} name={safeUser.name} size="fill" />
               </div>
               <Link
                 to="/student/profile"
@@ -603,7 +599,7 @@ export function PortalShell({
                 <div
                   className={`grid h-9 w-9 place-items-center overflow-hidden rounded-full ${accentStyle.primaryBg} text-white text-sm font-semibold ring-2 ring-offset-2 ring-offset-white dark:ring-offset-gray-800 ${accentStyle.ring} transition-all`}
                 >
-                  <AvatarContent src={safeUser.avatar} initials={safeUser.initials} />
+                  <InitialsAvatar src={safeUser.avatar} name={safeUser.name} size="fill" />
                 </div>
                 {!desktopNavCollapsed && (
                   <div className="min-w-0 flex-1 text-left">
@@ -634,7 +630,7 @@ export function PortalShell({
                       <div
                         className={`grid h-12 w-12 place-items-center overflow-hidden rounded-full ${accentStyle.primaryBg} text-white text-lg font-semibold`}
                       >
-                        <AvatarContent src={safeUser.avatar} initials={safeUser.initials} />
+                        <InitialsAvatar src={safeUser.avatar} name={safeUser.name} size="fill" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-semibold text-gray-900 dark:text-white">
@@ -774,7 +770,7 @@ export function PortalShell({
                 aria-expanded={headerMenuOpen}
                 className={`grid h-9 w-9 place-items-center overflow-hidden rounded-full ${accentStyle.iconBg} text-xs font-semibold ring-2 ring-offset-2 ${accent === "student" ? "student-header-avatar" : "ring-offset-white dark:ring-offset-gray-900"} transition hover:scale-105 focus-visible:outline-none focus-visible:ring-primary ${accentStyle.ring}`}
               >
-                <AvatarContent src={safeUser.avatar} initials={safeUser.initials} />
+                <InitialsAvatar src={safeUser.avatar} name={safeUser.name} size="fill" />
               </button>
               {headerMenuOpen && (
                 <div className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-border bg-card shadow-xl animate-in fade-in slide-in-from-top-2 duration-150">
@@ -783,7 +779,7 @@ export function PortalShell({
                       <div
                         className={`grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full ${accentStyle.iconBg} text-sm font-semibold`}
                       >
-                        <AvatarContent src={safeUser.avatar} initials={safeUser.initials} />
+                        <InitialsAvatar src={safeUser.avatar} name={safeUser.name} size="fill" />
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-foreground">

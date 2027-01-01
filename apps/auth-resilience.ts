@@ -12,6 +12,21 @@ export function isRefreshTokenRejectedStatus(status: number) {
   return status === 400 || status === 401 || status === 403;
 }
 
+export function getAccessTokenExpirationTime(token: string | undefined): number | null {
+  if (!token) return null;
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const decoded = JSON.parse(
+      atob(normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), "=")),
+    );
+    return typeof decoded?.exp === "number" ? decoded.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
 export function createAuthRefreshUnavailableError() {
   const error = new Error(
     "Your saved session could not be restored right now. Please try again shortly.",
@@ -76,5 +91,9 @@ export function redirectToPortalAuth(portal: AuthAuditEvent["portal"]) {
   if (typeof window === "undefined") return;
   const authPath = `/${portal}`;
   if (window.location.pathname.replace(/\/+$/, "") === authPath) return;
-  window.location.assign(authPath);
+  const coursePath =
+    portal === "student" && /^\/student\/course\/[A-Za-z0-9_-]+$/.test(window.location.pathname)
+      ? `?returnTo=${encodeURIComponent(window.location.pathname)}`
+      : "";
+  window.location.assign(`${authPath}${coursePath}`);
 }

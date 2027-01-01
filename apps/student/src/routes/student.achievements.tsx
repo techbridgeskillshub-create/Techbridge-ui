@@ -16,6 +16,7 @@ import {
 import { useEffect, useState } from "react";
 import { WeeklyCoursePlan } from "@/components/weekly-course-plan";
 import { Skeleton } from "@/components/ui/skeleton";
+import { InitialsAvatar } from "../../../emerald-ui";
 import {
   getCertificateQrUrl,
   getCertificateBranding,
@@ -551,25 +552,7 @@ function Achievements() {
                         `#${member.rank}`
                       )}
                     </span>
-                    {member.avatar ? (
-                      <img
-                        src={member.avatar}
-                        alt=""
-                        className="h-9 w-9 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span
-                        className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold text-foreground"
-                        aria-hidden="true"
-                      >
-                        {member.full_name
-                          .split(/\s+/)
-                          .slice(0, 2)
-                          .map((part) => part.charAt(0))
-                          .join("")
-                          .toUpperCase()}
-                      </span>
-                    )}
+                    <InitialsAvatar name={member.full_name} src={member.avatar} size={36} />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
                       {member.full_name}
                       {member.is_me && (

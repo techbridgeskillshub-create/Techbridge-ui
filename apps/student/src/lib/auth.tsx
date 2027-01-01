@@ -8,6 +8,7 @@ import {
   login as apiLogin,
   logout as apiLogout,
 } from "./api";
+import { getAccessTokenExpirationTime } from "../../../auth-resilience";
 
 interface User {
   id?: string;
@@ -64,6 +65,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     loadUser();
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    let timeout: number | undefined;
+    let active = true;
+
+    const scheduleSessionCheck = (retryDelay = 0) => {
+      const session = getStoredSession();
+      if (!session?.refresh) {
+        clearStoredSession();
+        setUser(null);
+        return;
+      }
+      const expirationTime = getAccessTokenExpirationTime(session.access);
+      const delay = Math.max(
+        retryDelay,
+        !session.access
+          ? 0
+          : expirationTime === null
+            ? 30_000
+            : Math.max(0, expirationTime - Date.now() - 30_000),
+      );
+      timeout = window.setTimeout(async () => {
+        try {
+          const profile = await getProfile();
+          if (active) setUser(profile);
+        } catch (error) {
+          console.error("Failed to validate the student session:", error);
+          const currentSession = getStoredSession();
+          if (!currentSession?.refresh) {
+            clearStoredSession();
+            if (active) setUser(null);
+            return;
+          }
+          if (active) scheduleSessionCheck(30_000);
+          return;
+        }
+        if (active) scheduleSessionCheck();
+      }, delay);
+    };
+
+    scheduleSessionCheck();
+    return () => {
+      active = false;
+      if (timeout !== undefined) window.clearTimeout(timeout);
+    };
+  }, [user?.id]);
 
   const login = async (email: string, password: string, keepSignedIn = true) => {
     const session = await apiLogin(email, password, keepSignedIn);

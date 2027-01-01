@@ -2,6 +2,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { StudentPageSkeleton } from "@/components/student-page-skeleton";
+import { InitialsAvatar } from "../../../emerald-ui";
 import {
   Lock,
   Bell,
@@ -59,6 +60,11 @@ function Settings() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const profileName =
+    [profile?.first_name ?? user?.first_name, profile?.last_name ?? user?.last_name]
+      .filter((part): part is string => typeof part === "string" && Boolean(part.trim()))
+      .join(" ") || "Student";
+  const profileAvatar = profile?.avatar ?? profile?.avatar_url ?? user?.avatar ?? null;
 
   // Password form
   const [passwordData, setPasswordData] = useState({
@@ -258,17 +264,7 @@ function Settings() {
         <aside className="hidden overflow-hidden rounded-[18px] border border-emerald-100 bg-card shadow-sm lg:block">
           <div className="border-b border-emerald-100 p-5">
             <div className="flex items-center gap-3">
-              {(profile?.avatar || profile?.avatar_url || user?.avatar) ? (
-                <img
-                  src={profile?.avatar ?? profile?.avatar_url ?? user?.avatar}
-                  alt=""
-                  className="h-11 w-11 rounded-full object-cover"
-                />
-              ) : (
-                <div className="grid h-11 w-11 place-items-center rounded-full bg-emerald-50 text-sm font-bold text-primary">
-                  {(profile?.first_name?.[0] ?? "S").toUpperCase()}
-                </div>
-              )}
+              <InitialsAvatar name={profileName} src={profileAvatar} size={44} />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-foreground">
                   {profile?.full_name || profile?.name || user?.full_name || "Student"}
@@ -331,17 +327,7 @@ function Settings() {
               Profile photo
             </h3>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              {profile?.avatar || profile?.avatar_url || user?.avatar ? (
-                <img
-                  src={profile?.avatar ?? profile?.avatar_url ?? user?.avatar}
-                  alt="Your profile"
-                  className="h-20 w-20 rounded-full object-cover"
-                />
-              ) : (
-                <div className="grid h-20 w-20 place-items-center rounded-full bg-blue-100 text-2xl font-semibold text-blue-700">
-                  {(profile?.first_name ?? user?.first_name ?? "S").charAt(0).toUpperCase()}
-                </div>
-              )}
+              <InitialsAvatar name={profileName} src={profileAvatar} size={80} />
               <div className="space-y-2">
                 <label className="flex flex-col gap-2 text-sm font-medium text-gray-700">
                   <span>Upload a new profile photo</span>

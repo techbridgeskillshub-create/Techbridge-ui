@@ -396,6 +396,10 @@ function isPublicApiRequest(method: string, path: string) {
     normalizedPath === "/features/learning-paths/" ||
     /^\/features\/learning-paths\/[^/]+\/$/.test(normalizedPath) ||
     normalizedPath === "/courses/" ||
+    /^\/courses\/[a-zA-Z0-9_-]+\/$/.test(normalizedPath) ||
+    /^\/courses\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/rating\/$/i.test(
+      normalizedPath,
+    ) ||
     /^\/courses\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/$/i.test(normalizedPath) ||
     /^\/courses\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/instructor\/$/i.test(
       normalizedPath,
@@ -522,7 +526,10 @@ export async function apiRequest<T>(
     }
   }
 
-  if (publicRequest) {
+  const allowsOptionalAuth = /^\/courses\/[0-9a-f-]{36}\/rating\/$/i.test(
+    path.split("?", 1)[0].replace(/\/+$/, "/"),
+  );
+  if (publicRequest && !allowsOptionalAuth) {
     headers.delete("Authorization");
   } else if (session?.access && !isAccessTokenExpired(session.access)) {
     headers.set("Authorization", `Bearer ${session.access}`);
@@ -783,6 +790,7 @@ export async function register(
     second_name: string;
   },
   keepSignedIn = true,
+  returnTo?: string,
 ) {
   const email = payload.email.trim();
   const firstName = payload.first_name.trim();
@@ -791,7 +799,7 @@ export async function register(
     throw new Error("Email, password, first name, and second name are required.");
   }
 
-  const redirectTo = encodeURIComponent(getConfirmationRedirectUrl());
+  const redirectTo = encodeURIComponent(getConfirmationRedirectUrl(returnTo));
   const data = await supabaseAuthRequest<
     SupabaseSession | { user?: SupabaseSession["user"]; access_token?: string }
   >(`/signup?redirect_to=${redirectTo}`, {
@@ -817,8 +825,8 @@ export async function completeSignupEmailConfirmation(hash: string, search: stri
   return session;
 }
 
-export function resendSignupEmail(email: string) {
-  return resendSignupConfirmation(email);
+export function resendSignupEmail(email: string, returnTo?: string) {
+  return resendSignupConfirmation(email, returnTo);
 }
 
 function titleCase(value: string) {
@@ -1317,7 +1325,7 @@ export function getCategories(): Promise<CourseCategory[]> {
 export async function getCourse(courseId: string): Promise<Course> {
   const [payload, enrollmentPayload] = await Promise.all([
     apiRequest<any>(`/courses/${encodeURIComponent(courseId)}/`),
-    apiRequest<any>("/enrollments/").catch(() => null),
+    getStoredSession()?.access ? apiRequest<any>("/enrollments/").catch(() => null) : null,
   ]);
   const course = normalizeCourse(payload?.course ?? payload);
   const learnerCount = getCourseLearnerCounts(enrollmentPayload).get(course.id);

@@ -28,7 +28,7 @@ import { useState, type ReactNode, useRef, useEffect } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeSelect } from "@/components/theme-provider";
 import { useMobileNavigation } from "../../../use-mobile-navigation";
-import { EmeraldAndroidBottomNav } from "../../../emerald-ui";
+import { EmeraldAndroidBottomNav, InitialsAvatar } from "../../../emerald-ui";
 
 export type NavItem = { 
   label: string; 
@@ -43,10 +43,6 @@ export type NavSection = {
   items: NavItem[];
   icon?: ReactNode;
 };
-
-function AvatarContent({ src, initials }: { src?: string | null; initials: string }) {
-  return src ? <img src={src} alt="" className="h-full w-full object-cover" /> : initials;
-}
 
 export function PortalShell({
   nav,
@@ -128,11 +124,6 @@ export function PortalShell({
         (character) => character.toUpperCase(),
       );
   const activeTabTitle = activeNavItems[0]?.label ?? routeTitle;
-
-  // Get user information
-  const getUserInitials = () => {
-    return safeUser.initials || "U";
-  };
 
   const getUserName = () => {
     return safeUser.name || "User";
@@ -253,7 +244,7 @@ export function PortalShell({
             <div className="portal-sidebar-profile">
               <div className="portal-sidebar-avatar-wrap mb-0">
                 <div className="portal-sidebar-avatar overflow-hidden">
-                  <AvatarContent src={safeUser.avatar} initials={getUserInitials()} />
+                  <InitialsAvatar src={safeUser.avatar} name={safeUser.name} size="fill" />
                 </div>
                 <Link
                   to="/admin/settings"
@@ -323,7 +314,7 @@ export function PortalShell({
         <div className="portal-sidebar-profile">
           <div className="portal-sidebar-avatar-wrap mb-0">
             <div className="portal-sidebar-avatar overflow-hidden">
-              <AvatarContent src={safeUser.avatar} initials={getUserInitials()} />
+              <InitialsAvatar src={safeUser.avatar} name={safeUser.name} size="fill" />
             </div>
             <Link
               to="/admin/settings"
@@ -419,14 +410,14 @@ export function PortalShell({
                 aria-expanded={headerMenuOpen}
                 className="student-header-avatar grid h-9 w-9 place-items-center overflow-hidden rounded-full text-xs font-semibold transition hover:scale-105"
               >
-                <AvatarContent src={safeUser.avatar} initials={getUserInitials()} />
+                <InitialsAvatar src={safeUser.avatar} name={safeUser.name} size="fill" />
               </button>
               {headerMenuOpen && (
                 <div className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl animate-in fade-in slide-in-from-top-2 duration-150 dark:border-gray-700 dark:bg-gray-800">
                   <div className="border-b border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900/50">
                     <div className="flex items-center gap-3">
                       <div className={`grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full ${accentStyle.primary} text-sm font-semibold text-white`}>
-                        <AvatarContent src={safeUser.avatar} initials={getUserInitials()} />
+                        <InitialsAvatar src={safeUser.avatar} name={safeUser.name} size="fill" />
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-gray-900 dark:text-white">{getUserName()}</p>

@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, Globe } from "lucide-react";
 import { resolveCourseThumbnail } from "@/components/course-thumb";
@@ -11,7 +10,7 @@ import {
   type Course,
   type CourseInstructor,
 } from "@/lib/api";
-import { EmeraldCourseCard } from "../../../emerald-ui";
+import { EmeraldCourseCard, InitialsAvatar } from "../../../emerald-ui";
 
 export const Route = createFileRoute("/student/tutor/$tutorId")({
   loader: async ({ params }) => {
@@ -68,7 +67,6 @@ export const Route = createFileRoute("/student/tutor/$tutorId")({
 
 function TutorChannel() {
   const { instructor, tutorCourses } = Route.useLoaderData();
-  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
   const name =
     instructor.full_name?.trim() ||
     instructor.name?.trim() ||
@@ -90,7 +88,6 @@ function TutorChannel() {
       profile.avatar_url ??
       profile.profile_picture,
   );
-  useEffect(() => setAvatarLoadFailed(false), [avatar]);
   const socialLinks = Object.entries(instructor.socials ?? {}).flatMap(([platform, value]) => {
     if (typeof value !== "string" || !value.trim()) return [];
     try {
@@ -120,23 +117,7 @@ function TutorChannel() {
 
       <section className="card-surface flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:p-7">
         <div className="grid h-28 w-28 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/10 text-2xl font-semibold text-primary ring-4 ring-primary/10 sm:h-32 sm:w-32">
-          {avatar && !avatarLoadFailed ? (
-            <img
-              src={avatar}
-              alt={`${name}, tutor`}
-              loading="eager"
-              decoding="async"
-              onError={() => setAvatarLoadFailed(true)}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            name
-              .split(" ")
-              .slice(0, 2)
-              .map((part) => part[0])
-              .join("")
-              .toUpperCase()
-          )}
+          <InitialsAvatar name={name} src={avatar} size="fill" />
         </div>
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-widest text-primary">Tutor</p>

@@ -10,10 +10,11 @@ import {
   Bookmark,
   BookmarkCheck,
   ChevronDown,
+  Share2,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { CourseThumb } from "./course-thumb";
-import { EmeraldModal } from "../../../emerald-ui";
+import { EmeraldModal, InitialsAvatar } from "../../../emerald-ui";
 import {
   getPaymentStatus,
   initiatePayment,
@@ -89,6 +90,8 @@ export function CourseDetailsView({
   backLink,
   studyLink,
   tutorPageLink,
+  isAuthenticated = true,
+  onAuthenticationRequired,
 }: {
   course: CourseDetailsViewCourse;
   modules: CourseModule[];
@@ -101,6 +104,8 @@ export function CourseDetailsView({
   backLink: ReactNode;
   studyLink: ReactNode;
   tutorPageLink?: (content: ReactNode) => ReactNode;
+  isAuthenticated?: boolean;
+  onAuthenticationRequired?: () => void;
 }) {
   const [modules, setModules] = useState<CourseModule[]>(initialModules);
   const [curriculumError, setCurriculumError] = useState<string | null>(initialCurriculumError);
@@ -108,7 +113,6 @@ export function CourseDetailsView({
   const [instructor, setInstructor] = useState<CourseInstructor | null>(initialInstructor);
   const [instructorError, setInstructorError] = useState<string | null>(initialInstructorError);
   const [loadingInstructor, setLoadingInstructor] = useState(false);
-  const [tutorAvatarLoadFailed, setTutorAvatarLoadFailed] = useState(false);
   const [ratingSummary, setRatingSummary] = useState<CourseRatingSummary | null>(
     initialRatingSummary,
   );
@@ -140,6 +144,7 @@ export function CourseDetailsView({
   );
   const [bookmarking, setBookmarking] = useState(false);
   const [bookmarkError, setBookmarkError] = useState<string | null>(null);
+  const [shareNotice, setShareNotice] = useState<string | null>(null);
   const raw = (course.raw ?? {}) as Record<string, any>;
   const courseAmount = Number(raw.price ?? 0);
   const isPaidCourse = Number.isFinite(courseAmount) && courseAmount > 0;
@@ -170,6 +175,13 @@ export function CourseDetailsView({
   ]);
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setEnrolled(false);
+      setCheckingEnrollment(false);
+      setEnrollmentError(null);
+      return;
+    }
+    setCheckingEnrollment(true);
     let active = true;
     api
       .isEnrolled(course.id)
@@ -188,7 +200,7 @@ export function CourseDetailsView({
     return () => {
       active = false;
     };
-  }, [api, course.id]);
+  }, [api, course.id, isAuthenticated]);
 
   const getYoutubeId = (url: string | undefined) => {
     if (!url) return null;
@@ -368,6 +380,10 @@ export function CourseDetailsView({
   }
 
   async function handleAccessCourse() {
+    if (!isAuthenticated) {
+      onAuthenticationRequired?.();
+      return;
+    }
     if (enrolled) return;
     if (isPaidCourse) {
       setPaymentError(null);
@@ -389,6 +405,41 @@ export function CourseDetailsView({
       );
     } finally {
       setEnrolling(false);
+    }
+  }
+
+  async function handleShareCourse() {
+    setShareNotice(null);
+    const isStudentPage = window.location.pathname.startsWith("/student/");
+    const isLocalHost = ["localhost", "127.0.0.1", "0.0.0.0"].includes(
+      window.location.hostname,
+    );
+    const shareOrigin = isStudentPage
+      ? window.location.origin
+      : isLocalHost
+        ? `${window.location.protocol}//${window.location.hostname}:3001`
+        : "https://student.techbridge.namielusgroup.com";
+    const url = new URL(
+      `/student/course/${encodeURIComponent(course.slug)}`,
+      shareOrigin,
+    ).toString();
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: course.title,
+          text: `Explore ${course.title} on TechBridge.`,
+          url,
+        });
+        setShareNotice("Course link shared.");
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setShareNotice("Course link copied to clipboard.");
+      } else {
+        throw new Error("Sharing is unavailable in this browser.");
+      }
+    } catch (cause) {
+      if (cause instanceof DOMException && cause.name === "AbortError") return;
+      setShareNotice(cause instanceof Error ? cause.message : "Could not share this course.");
     }
   }
 
@@ -531,7 +582,6 @@ export function CourseDetailsView({
           : typeof value === "object" && value !== null,
       ),
   );
-  useEffect(() => setTutorAvatarLoadFailed(false), [instructorAvatar]);
   const instructorCountry = instructor?.country?.trim() || "";
   const rawInstructorWebsite =
     typeof instructor?.socials?.website === "string" ? instructor.socials.website.trim() : "";
@@ -862,24 +912,7 @@ export function CourseDetailsView({
               (() => {
                 const instructorCard = (
                   <div className="flex items-center gap-3">
-                    <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/10 text-sm font-semibold text-primary ring-2 ring-primary/10">
-                      {instructorAvatar && !tutorAvatarLoadFailed ? (
-                        <img
-                          src={instructorAvatar}
-                          alt={instructorName || "Tutor"}
-                          onError={() => setTutorAvatarLoadFailed(true)}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        instructorName
-                          .split(" ")
-                          .filter(Boolean)
-                          .slice(0, 2)
-                          .map((name: string) => name[0])
-                          .join("")
-                          .toUpperCase() || "T"
-                      )}
-                    </div>
+                    <InitialsAvatar name={instructorName || "Tutor"} src={instructorAvatar} size={56} />
                     <div className="min-w-0">
                       {instructorName && (
                         <p className="truncate text-sm font-semibold">By {instructorName}</p>
@@ -976,9 +1009,13 @@ export function CourseDetailsView({
                   ? "Checking..."
                   : enrolling
                     ? "Processing..."
-                    : isPaidCourse
-                      ? "Buy course"
-                      : "Enroll and start"}
+                    : !isAuthenticated
+                      ? isPaidCourse
+                        ? "Sign up to buy"
+                        : "Sign up to enroll"
+                      : isPaidCourse
+                        ? "Buy course"
+                        : "Enroll and start"}
               </button>
             )}
             {enrollmentError && <p className="mt-3 text-xs text-destructive">{enrollmentError}</p>}
@@ -1008,6 +1045,19 @@ export function CourseDetailsView({
             {bookmarkError && (
               <p role="alert" className="mt-2 text-xs text-destructive">
                 {bookmarkError}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => void handleShareCourse()}
+              className="mt-2 flex w-full items-center justify-center gap-2 rounded-[14px] border border-border px-4 py-3 text-sm font-medium transition-colors hover:bg-secondary"
+            >
+              <Share2 className="h-4 w-4" aria-hidden="true" />
+              Share course
+            </button>
+            {shareNotice && (
+              <p role="status" className="mt-2 text-xs text-muted-foreground">
+                {shareNotice}
               </p>
             )}
             <div className="mt-6 space-y-3 text-sm">

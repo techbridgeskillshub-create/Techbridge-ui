@@ -1698,22 +1698,6 @@ html[data-theme="light"] .student-top-app-bar .student-mobile-menu-button:hover 
   }
 }
 
-@media (min-width: 701px) and (max-width: 1023px) {
-  .student-dashboard .student-course-list {
-    align-items: stretch;
-  }
-
-  .student-dashboard .student-recommended-course-grid:has(> .emerald-course-card) {
-    grid-template-columns: minmax(0, 1fr);
-    justify-content: stretch;
-  }
-
-  .student-dashboard .student-course-list > .emerald-course-card,
-  .student-dashboard .student-recommended-course-grid > .emerald-course-card {
-    max-width: none;
-  }
-}
-
 @media (max-width: 768px) {
   .student-theme-control {
     display: flex;

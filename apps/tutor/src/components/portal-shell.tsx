@@ -30,7 +30,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { ThemeSelect } from "@/components/theme-provider";
 import { useAuth } from "@/lib/auth";
 import { countryFlagUrl } from "../../../countries";
-import { EmeraldAndroidBottomNav } from "../../../emerald-ui";
+import { EmeraldAndroidBottomNav, InitialsAvatar } from "../../../emerald-ui";
 import { useMobileNavigation } from "../../../use-mobile-navigation";
 // import { AdSenseSlot } from "../../../adsense"; Temporarily disabled.
 
@@ -50,10 +50,6 @@ export type NavSection = {
   dividerAfter?: boolean;
   items: NavItem[];
 };
-
-function AvatarContent({ src, initials }: { src?: string | null; initials: string }) {
-  return src ? <img src={src} alt="" className="h-full w-full object-cover" /> : initials;
-}
 
 export function PortalShell({
   nav,
@@ -149,24 +145,6 @@ export function PortalShell({
         (character) => character.toUpperCase(),
       );
   const activeTabTitle = activeNavItems[0]?.label ?? routeTitle;
-
-  // Get user information with fallbacks
-  const getUserInitials = () => {
-    if (!user) return "U";
-    if (user.full_name) {
-      const names = user.full_name.split(" ");
-      if (names.length >= 2) {
-        return (names[0][0] + names[1][0]).toUpperCase();
-      }
-      return names[0][0].toUpperCase();
-    }
-    if (user.first_name && (user.second_name ?? user.last_name)) {
-      return (user.first_name[0] + (user.second_name ?? user.last_name ?? "")[0]).toUpperCase();
-    }
-    if (user.first_name) return user.first_name[0].toUpperCase();
-    if (user.username) return user.username[0].toUpperCase();
-    return "U";
-  };
 
   const getUserName = () => {
     if (!user) return "User";
@@ -337,7 +315,7 @@ export function PortalShell({
             <div className="student-sidebar-profile">
               <div className="student-sidebar-avatar-wrap">
                 <div className="student-sidebar-avatar overflow-hidden">
-                  <AvatarContent src={user?.avatar} initials={getUserInitials()} />
+                  <InitialsAvatar src={user?.avatar} name={getUserName()} size="fill" />
                 </div>
                 <Link
                   to="/tutor/settings"
@@ -406,7 +384,7 @@ export function PortalShell({
         <div className={`student-sidebar-profile ${desktopNavCollapsed ? "is-collapsed" : ""}`}>
           <div className="student-sidebar-avatar-wrap">
             <div className="student-sidebar-avatar overflow-hidden">
-              <AvatarContent src={user?.avatar} initials={getUserInitials()} />
+              <InitialsAvatar src={user?.avatar} name={getUserName()} size="fill" />
             </div>
             <Link
               to="/tutor/settings"
@@ -494,14 +472,14 @@ export function PortalShell({
                 aria-expanded={headerMenuOpen}
                 className="student-header-avatar grid h-9 w-9 place-items-center overflow-hidden rounded-full text-xs font-semibold transition hover:scale-105"
               >
-                <AvatarContent src={user?.avatar} initials={getUserInitials()} />
+                <InitialsAvatar src={user?.avatar} name={getUserName()} size="fill" />
               </button>
               {headerMenuOpen && (
                 <div className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-border bg-card shadow-xl animate-in fade-in slide-in-from-top-2 duration-150">
                   <div className="border-b border-border bg-secondary/40 p-4">
                     <div className="flex items-center gap-3">
                       <div className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/10 text-sm font-semibold text-primary">
-                        <AvatarContent src={user?.avatar} initials={getUserInitials()} />
+                        <InitialsAvatar src={user?.avatar} name={getUserName()} size="fill" />
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-foreground">

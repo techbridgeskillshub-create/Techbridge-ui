@@ -3,8 +3,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { EmailVerificationPage } from "../../../email-verification-page";
 import { completeSignupEmailConfirmation, getProfile, logout } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { getStudentCourseReturnPath } from "@/lib/student-onboarding";
 
 export const Route = createFileRoute("/verify-email")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    returnTo: typeof search.returnTo === "string" ? search.returnTo : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Verify your email — Techbridge" },
@@ -16,6 +20,8 @@ export const Route = createFileRoute("/verify-email")({
 
 function StudentEmailVerificationRoute() {
   const { setUser } = useAuth();
+  const { returnTo } = Route.useSearch();
+  const safeReturnTo = getStudentCourseReturnPath(returnTo);
   const verify = useCallback(
     async (hash: string, search: string) => {
       await completeSignupEmailConfirmation(hash, search);
@@ -32,8 +38,8 @@ function StudentEmailVerificationRoute() {
   return (
     <EmailVerificationPage
       portalName="Student Portal"
-      continueHref="/student/dashboard"
-      signInHref="/"
+      continueHref={safeReturnTo ?? "/student/dashboard"}
+      signInHref={safeReturnTo ? `/student?returnTo=${encodeURIComponent(safeReturnTo)}` : "/student"}
       verify={verify}
     />
   );

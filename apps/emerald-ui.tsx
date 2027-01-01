@@ -2,6 +2,63 @@ import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Clock3, LogOut, Mon
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+const initialsAvatarThemes = ["violet", "emerald", "cyan", "amber", "rose"] as const;
+
+function getInitialsAvatarContent(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "U";
+  if (parts.length === 1) return Array.from(parts[0]).slice(0, 2).join("").toUpperCase();
+  return `${Array.from(parts[0])[0]}${Array.from(parts[parts.length - 1])[0]}`.toUpperCase();
+}
+
+function getInitialsAvatarTheme(name: string) {
+  let hash = 0;
+  for (const character of name.trim().toLowerCase()) {
+    hash = (character.charCodeAt(0) + ((hash << 5) - hash)) | 0;
+  }
+  return initialsAvatarThemes[(hash >>> 0) % initialsAvatarThemes.length];
+}
+
+export function InitialsAvatar({
+  name,
+  src,
+  size = 72,
+  online = false,
+  className = "",
+}: {
+  name: string;
+  src?: string | null;
+  size?: number | "fill";
+  online?: boolean;
+  className?: string;
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const safeName = name.trim() || "User";
+  const showImage = Boolean(src && failedSrc !== src);
+  const dimension = size === "fill" ? "100%" : `${size}px`;
+
+  return (
+    <span
+      className={`initials-avatar initials-avatar-theme-${getInitialsAvatarTheme(safeName)}${showImage ? " has-photo" : ""}${className ? ` ${className}` : ""}`}
+      style={{ width: dimension, height: dimension }}
+      role="img"
+      aria-label={`${safeName}${online ? ", online" : ""}`}
+    >
+      {showImage ? (
+        <img
+          src={src ?? undefined}
+          alt=""
+          aria-hidden="true"
+          onError={() => setFailedSrc(src ?? null)}
+        />
+      ) : (
+        <span className="initials-avatar-text">{getInitialsAvatarContent(safeName)}</span>
+      )}
+      {online && <span className="initials-avatar-status" aria-hidden="true" />}
+    </span>
+  );
+}
+
 export type ThemeMode = "light" | "dark" | "system";
 export const EMERALD_THEME_KEY = "emerald-ui-theme";
 export const LEGACY_THEME_KEY = "bridge-skills-theme";
@@ -312,11 +369,12 @@ export function EmeraldSideNav({
         {user && (
           <button type="button" className="emerald-user-profile emerald-focus" onClick={onProfile} aria-label="Open profile">
             <span className="emerald-avatar-wrap">
-              {safeUser.avatar ? (
-                <img className="emerald-avatar-lg" src={safeUser.avatar} alt="" />
-              ) : (
-                <span className="emerald-avatar-lg">{safeUser.initials}</span>
-              )}
+              <InitialsAvatar
+                className="emerald-avatar-lg"
+                src={safeUser.avatar}
+                name={safeUser.name}
+                size={collapsed ? 38 : 56}
+              />
               <span className="emerald-avatar-edit hide-collapsed" aria-hidden="true">✎</span>
             </span>
             <span className="hide-collapsed">

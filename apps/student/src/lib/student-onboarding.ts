@@ -18,3 +18,13 @@ export function clearSelectedCourseSlug(): void {
 export function hasSelectedCourse(): boolean {
   return Boolean(getSelectedCourseSlug());
 }
+
+export function getStudentCourseReturnPath(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const match = value.match(/^\/student\/course\/([A-Za-z0-9_-]+)$/);
+  return match ? `/student/course/${match[1]}` : null;
+}
+
+export function getStudentCourseReturnSlug(value: unknown): string | null {
+  return getStudentCourseReturnPath(value)?.slice("/student/course/".length) ?? null;
+}

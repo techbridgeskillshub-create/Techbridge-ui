@@ -5,6 +5,7 @@ import { EditableProfileField } from "../../../profile-field";
 import { countryDisplayName } from "../../../countries";
 import { getProfile, updateProfileAvatar, updateProfileField, uploadProfileImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { InitialsAvatar } from "../../../emerald-ui";
 import { StudentPageSkeleton } from "@/components/student-page-skeleton";
 import { rememberEmailChangeForLogin } from "../../../email-change-login";
 export const Route = createFileRoute("/student/profile")({
@@ -46,7 +47,6 @@ function Profile() {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [photoSuccess, setPhotoSuccess] = useState<string | null>(null);
   const [photoUploading, setPhotoUploading] = useState(false);
-  const [photoFailed, setPhotoFailed] = useState(false);
   const fullName = `${profile.firstName} ${profile.lastName}`.trim() || "Student";
   const avatar = profile.avatar ?? user?.avatar ?? null;
 
@@ -112,7 +112,6 @@ function Profile() {
       const savedAvatar = await updateProfileAvatar(uploadedUrl);
       setProfile((current) => ({ ...current, avatar: savedAvatar }));
       if (user) setUser({ ...user, avatar: savedAvatar });
-      setPhotoFailed(false);
       setPhotoSuccess("Profile photo updated.");
     } catch (cause) {
       setPhotoError(
@@ -133,16 +132,7 @@ function Profile() {
           <div className="relative px-5 pb-5 sm:px-7 sm:pb-6">
             <div className="relative z-10 -mt-12 flex flex-col items-center gap-4 text-center sm:-mt-[60px] sm:flex-row sm:items-end sm:gap-5 sm:text-left">
               <div className="settings-profile-avatar relative grid h-[92px] w-[92px] shrink-0 place-items-center overflow-hidden rounded-full border-4 border-white bg-gradient-to-br from-emerald-100 to-emerald-200 text-3xl font-bold text-[#0a5438] sm:h-[118px] sm:w-[118px]">
-                {avatar && !photoFailed ? (
-                  <img
-                    src={avatar}
-                    alt={`${fullName}'s profile`}
-                    className="absolute inset-0 h-full w-full object-cover"
-                    onError={() => setPhotoFailed(true)}
-                  />
-                ) : (
-                  `${profile.firstName[0] ?? ""}${profile.lastName[0] ?? ""}`
-                )}
+                <InitialsAvatar name={fullName} src={avatar} size="fill" />
               </div>
 
               <div className="min-w-0 flex-1 sm:pb-2">

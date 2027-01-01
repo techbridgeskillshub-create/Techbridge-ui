@@ -1,5 +1,5 @@
 // apps/student/src/routes/student.tsx
-import { createFileRoute, useRouterState, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useRouterState, useRouter, Outlet } from "@tanstack/react-router";
 import { useEffect } from "react";
 import {
   Award,
@@ -12,12 +12,16 @@ import {
 } from "lucide-react";
 import { PortalShell } from "@/components/portal-shell";
 import { StudentAuthPage } from "@/components/student-auth-page";
-import { logout as apiLogout } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { countryDisplayName } from "../../../countries";
 import { StudentDashboardSkeleton } from "@/components/student-dashboard-skeleton";
+import { getStudentCourseReturnSlug } from "@/lib/student-onboarding";
 
 export const Route = createFileRoute("/student")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    returnTo: typeof search.returnTo === "string" ? search.returnTo : undefined,
+    intent: search.intent === "signup" ? "signup" : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Techbridge" },
@@ -70,27 +74,37 @@ function StudentLayout() {
   const normalizedPath =
     pathname !== "/" && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
 
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, logout } = useAuth();
+  const { returnTo, intent } = Route.useSearch();
+  const returnSlug = getStudentCourseReturnSlug(returnTo);
   const onLoginPage = normalizedPath === "/student";
   const isPublicExplorePage = normalizedPath === "/student/explore";
+  const isPublicCourseDetailsPage = /^\/student\/course\/[^/]+$/.test(normalizedPath);
 
   useEffect(() => {
     if (isLoading) return;
     if (onLoginPage) {
       if (user && ALLOWED_ROLES.includes(user.role?.toLowerCase() ?? "")) {
-        void router.navigate({ to: "/student/dashboard" });
+        if (returnSlug) {
+          void router.navigate({ to: "/student/course/$slug", params: { slug: returnSlug } });
+        } else {
+          void router.navigate({ to: "/student/dashboard" });
+        }
       }
       return;
     }
-    if (!user || !ALLOWED_ROLES.includes(user.role?.toLowerCase() ?? "")) {
+    if (
+      !isPublicCourseDetailsPage &&
+      (!user || !ALLOWED_ROLES.includes(user.role?.toLowerCase() ?? ""))
+    ) {
       void router.navigate({ to: "/student" });
     }
-  }, [isLoading, onLoginPage, router, user]);
+  }, [isLoading, isPublicCourseDetailsPage, onLoginPage, returnSlug, router, user]);
 
   // Handle logout
   const handleLogout = async () => {
     try {
-      await apiLogout();
+      await logout();
     } catch (error) {
       console.error("Logout error:", error);
     }
@@ -99,7 +113,7 @@ function StudentLayout() {
 
   // If at /student, show login page
   if (onLoginPage) {
-    return <StudentAuthPage />;
+    return <StudentAuthPage returnTo={returnTo} startWithSignup={intent === "signup"} />;
   }
 
   // Still verifying the session
@@ -115,7 +129,7 @@ function StudentLayout() {
     !isLoading &&
     (!user || !ALLOWED_ROLES.includes(user.role?.toLowerCase() ?? ""))
   ) {
-    return null;
+    return isPublicCourseDetailsPage ? <Outlet /> : null;
   }
 
   // Prepare user data for PortalShell

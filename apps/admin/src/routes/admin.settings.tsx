@@ -18,6 +18,7 @@ import {
 } from "@/lib/api";
 import { ThemeSettings } from "@/components/theme-provider";
 import { rememberEmailChangeForLogin } from "../../../email-change-login";
+import { InitialsAvatar } from "../../../emerald-ui";
 
 export const Route = createFileRoute("/admin/settings")({
   component: AdminSettings,
@@ -234,13 +235,6 @@ function AdminSettings() {
     user?.full_name ||
     user?.username ||
     "Admin";
-  const profileInitials =
-    profileName
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0] ?? "")
-      .join("")
-      .toUpperCase() || "A";
   const [pw, setPw] = useState({ old_password: '', new_password: '', confirm: '' });
 
   // Settings form
@@ -569,15 +563,7 @@ function AdminSettings() {
                 <div className="settings-profile-cover h-20" aria-hidden="true" />
                 <div className="relative flex min-h-[120px] flex-col items-center px-5 pb-5 pt-1 text-center sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-7 sm:pl-40 sm:text-left">
                   <div className="settings-profile-avatar relative -mt-14 mb-3 grid h-[104px] w-[104px] shrink-0 place-items-center overflow-hidden rounded-full border-[5px] border-card bg-gradient-to-br from-emerald-100 to-emerald-200 text-3xl font-bold text-[#0a5438] shadow-md sm:absolute sm:left-[30px] sm:top-[-44px] sm:mb-0 sm:mt-0 sm:h-[120px] sm:w-[120px]">
-                    {form.avatar || user?.avatar ? (
-                      <img
-                        src={form.avatar || user?.avatar || ""}
-                        alt={`${profileName} profile`}
-                        className="absolute inset-0 h-full w-full object-cover"
-                      />
-                    ) : (
-                      profileInitials
-                    )}
+                    <InitialsAvatar name={profileName} src={form.avatar || user?.avatar} size="fill" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <h2 className="text-2xl font-bold text-[#166534] dark:text-emerald-300">

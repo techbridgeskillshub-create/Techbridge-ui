@@ -14,11 +14,13 @@ export type SupabaseConfirmedSession = {
   user: SupabaseAuthUser;
 };
 
-function getConfirmationRedirectUrl() {
+function getConfirmationRedirectUrl(returnTo?: string) {
   if (typeof window === "undefined") {
     throw new Error("Email confirmation is only available in the browser.");
   }
-  return new URL("/verify-email", window.location.origin).toString();
+  const url = new URL("/verify-email", window.location.origin);
+  if (returnTo) url.searchParams.set("returnTo", returnTo);
+  return url.toString();
 }
 
 async function throwAuthResponseError(response: Response) {
@@ -32,9 +34,9 @@ async function throwAuthResponseError(response: Response) {
   throw new Error(typeof message === "string" ? message : "Supabase Auth request failed.");
 }
 
-export async function resendSignupConfirmation(email: string) {
+export async function resendSignupConfirmation(email: string, returnTo?: string) {
   const { url, anonKey } = getSupabaseConfig();
-  const redirectTo = encodeURIComponent(getConfirmationRedirectUrl());
+  const redirectTo = encodeURIComponent(getConfirmationRedirectUrl(returnTo));
   const response = await fetch(`${url}/auth/v1/resend?redirect_to=${redirectTo}`, {
     method: "POST",
     headers: {

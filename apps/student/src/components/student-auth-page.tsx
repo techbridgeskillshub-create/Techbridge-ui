@@ -7,8 +7,18 @@ import { getProfile, register, resendSignupEmail } from "@/lib/api";
 import { getUserFacingErrorMessage } from "../../../error-messages";
 import { PasswordResetRequestPage } from "../../../password-reset-request-page";
 import { consumeEmailChangeForLogin } from "../../../email-change-login";
+import {
+  getStudentCourseReturnPath,
+  getStudentCourseReturnSlug,
+} from "@/lib/student-onboarding";
 
-export function StudentAuthPage() {
+export function StudentAuthPage({
+  returnTo,
+  startWithSignup = false,
+}: {
+  returnTo?: string;
+  startWithSignup?: boolean;
+}) {
   const router = useRouter();
   const { login: authLogin, setUser } = useAuth();
   const [email, setEmail] = useState("");
@@ -18,11 +28,12 @@ export function StudentAuthPage() {
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [keepSignedIn, setKeepSignedIn] = useState(true);
-  const [isRegistering, setIsRegistering] = useState(false);
+  const [isRegistering, setIsRegistering] = useState(startWithSignup);
   const [firstName, setFirstName] = useState("");
   const [secondName, setSecondName] = useState("");
   const [isClient, setIsClient] = useState(false);
   const [isRequestingPasswordReset, setIsRequestingPasswordReset] = useState(false);
+  const safeReturnTo = getStudentCourseReturnPath(returnTo) ?? undefined;
 
   useEffect(() => {
     setIsClient(true);
@@ -68,6 +79,7 @@ export function StudentAuthPage() {
               second_name: secondName,
             },
             keepSignedIn,
+            safeReturnTo,
           );
           if (session && "access" in session && session.access) {
             const profile = await getProfile();
@@ -84,7 +96,12 @@ export function StudentAuthPage() {
         } else {
           await authLogin(email.trim(), password, keepSignedIn);
         }
-        await router.navigate({ to: "/student/dashboard" });
+        const returnSlug = getStudentCourseReturnSlug(safeReturnTo);
+        if (returnSlug) {
+          await router.navigate({ to: "/student/course/$slug", params: { slug: returnSlug } });
+        } else {
+          await router.navigate({ to: "/student/dashboard" });
+        }
       } catch (err: unknown) {
         console.error("Login error:", err);
         const status =
@@ -120,7 +137,7 @@ export function StudentAuthPage() {
     setLoading(true);
     setError(null);
     try {
-      await resendSignupEmail(confirmationEmail);
+      await resendSignupEmail(confirmationEmail, safeReturnTo);
       setNotice(`A new verification link has been sent to ${confirmationEmail}.`);
     } catch (cause: unknown) {
       setError(
