@@ -6,6 +6,20 @@ export type AuthAuditEvent = {
   status?: number;
 };
 
+export type AuthRefreshResult = "success" | "rejected" | "unavailable";
+
+export function isRefreshTokenRejectedStatus(status: number) {
+  return status === 400 || status === 401 || status === 403;
+}
+
+export function createAuthRefreshUnavailableError() {
+  const error = new Error(
+    "Your saved session could not be restored right now. Please try again shortly.",
+  ) as Error & { status?: number };
+  error.status = 503;
+  return error;
+}
+
 export class AuthTimeoutError extends Error {
   constructor() {
     super("Authentication request timed out.");

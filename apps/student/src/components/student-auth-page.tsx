@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { getProfile, register, resendSignupEmail } from "@/lib/api";
 import { getUserFacingErrorMessage } from "../../../error-messages";
 import { PasswordResetRequestPage } from "../../../password-reset-request-page";
+import { consumeEmailChangeForLogin } from "../../../email-change-login";
 
 export function StudentAuthPage() {
   const router = useRouter();
@@ -25,6 +26,15 @@ export function StudentAuthPage() {
 
   useEffect(() => {
     setIsClient(true);
+    const emailChange = consumeEmailChangeForLogin();
+    if (emailChange) {
+      setEmail(emailChange.email);
+      setNotice(
+        emailChange.confirmationPending
+          ? "Check your new inbox to confirm the email change, then sign in with this email."
+          : "Your login email has changed. Sign in with this email.",
+      );
+    }
   }, []);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {

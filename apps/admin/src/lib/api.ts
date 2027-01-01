@@ -12,9 +12,12 @@ import {
 } from "../../../supabase-email-confirmation";
 import {
   auditAuthEvent,
+  createAuthRefreshUnavailableError,
+  isRefreshTokenRejectedStatus,
   AuthTimeoutError,
   fetchWithTimeout,
   redirectToPortalAuth,
+  type AuthRefreshResult,
 } from "../../../auth-resilience";
 import { resolveCourseThumbnail } from "@/components/course-thumb";
 
@@ -444,7 +447,7 @@ async function supabaseAuthRequest<T>(path: string, body: Record<string, unknown
   return (await response.json()) as T;
 }
 
-let refreshInFlight: Promise<boolean> | null = null;
+let refreshInFlight: Promise<AuthRefreshResult> | null = null;
 
 export function getStoredSession() {
   return readSession();
@@ -494,10 +497,12 @@ export async function uploadCourseThumbnail(file: File): Promise<string> {
 
   let session = readSession();
   if (session?.refresh && (!session.access || isAccessTokenExpired(session.access))) {
-    if (!(await refreshToken())) {
+    const refreshResult = await refreshToken();
+    if (refreshResult === "rejected") {
       clearStoredSession();
       throw new Error("Your admin session has expired. Please sign in again.");
     }
+    if (refreshResult === "unavailable") throw createAuthRefreshUnavailableError();
     session = readSession();
   }
   if (!session?.access || isAccessTokenExpired(session.access)) {
@@ -554,7 +559,7 @@ function isPublicApiRequest(method: string, path: string) {
   return ["/health/", "/categories/", "/courses/"].includes(normalizedPath);
 }
 
-async function refreshToken(): Promise<boolean> {
+async function refreshToken(): Promise<AuthRefreshResult> {
   if (refreshInFlight) return refreshInFlight;
   refreshInFlight = refreshTokenInternal();
   try {
@@ -564,9 +569,9 @@ async function refreshToken(): Promise<boolean> {
   }
 }
 
-async function refreshTokenInternal(): Promise<boolean> {
+async function refreshTokenInternal(): Promise<AuthRefreshResult> {
   const session = readSession();
-  if (!session?.refresh) return false;
+  if (!session?.refresh) return "rejected";
 
   const startedAt = performance.now();
   auditAuthEvent("admin", "refresh_start", 0);
@@ -591,24 +596,23 @@ async function refreshTokenInternal(): Promise<boolean> {
         Math.round(performance.now() - startedAt),
         refreshResponse.status,
       );
-      return false;
+      return isRefreshTokenRejectedStatus(refreshResponse.status) ? "rejected" : "unavailable";
     }
     const data = (await refreshResponse.json()) as SupabaseAuthSession;
     if (data?.access_token) {
       writeSession(normalizeSession(data));
       auditAuthEvent("admin", "refresh_success", Math.round(performance.now() - startedAt));
-      return true;
+      return "success";
     }
     auditAuthEvent("admin", "refresh_failure", Math.round(performance.now() - startedAt));
-    return false;
+    return "unavailable";
   } catch (error) {
     if (error instanceof AuthTimeoutError) {
       auditAuthEvent("admin", "refresh_timeout", Math.round(performance.now() - startedAt));
-      clearStoredSession();
     } else {
       auditAuthEvent("admin", "refresh_failure", Math.round(performance.now() - startedAt));
     }
-    return false;
+    return "unavailable";
   }
 }
 
@@ -629,12 +633,20 @@ export async function apiRequest<T>(
   const isPublicRequest = isPublicApiRequest(method, path);
   let session = readSession();
 
-  if (session?.access && isAccessTokenExpired(session.access) && session.refresh) {
-    await refreshToken();
-    session = readSession();
+  if (!isPublicRequest && session?.refresh && isAccessTokenExpired(session.access)) {
+    const refreshResult = await refreshToken();
+    if (refreshResult === "rejected") {
+      clearStoredSession();
+      session = null;
+    } else if (refreshResult === "unavailable") {
+      throw createAuthRefreshUnavailableError();
+    } else {
+      session = readSession();
+    }
   }
 
-  if (!isPublicRequest && !session?.access) {
+  if (!isPublicRequest && (!session?.access || isAccessTokenExpired(session.access))) {
+    if (session?.access || session?.refresh) clearStoredSession();
     const authError = new Error(
       "Your admin session has expired. Please sign in again.",
     ) as Error & { status?: number };
@@ -692,16 +704,19 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     if (response.status === 401 && !retried && !isPublicRequest) {
-      const refreshed = await refreshToken();
-      if (refreshed) {
+      const refreshResult = await refreshToken();
+      if (refreshResult === "success") {
         return apiRequest<T>(path, init, true, skipCache);
       }
-      clearStoredSession();
-      const authError = new Error(
-        "Your admin session has expired. Please sign in again.",
-      ) as Error & { status?: number };
-      authError.status = 401;
-      throw authError;
+      if (refreshResult === "rejected") {
+        clearStoredSession();
+        const authError = new Error(
+          "Your admin session has expired. Please sign in again.",
+        ) as Error & { status?: number };
+        authError.status = 401;
+        throw authError;
+      }
+      throw createAuthRefreshUnavailableError();
     }
 
     let detail = "Request failed";
@@ -812,13 +827,39 @@ export async function getCurrentUser() {
   };
 }
 
+export async function updateLoginEmail(email: string): Promise<{
+  emailPending: boolean;
+  email: string;
+}> {
+  const result = await apiRequest<{
+    profile?: { email?: string | null };
+    email_change_pending?: boolean;
+  }>("/me/", {
+    method: "PATCH",
+    body: JSON.stringify({ email }),
+  });
+  if (typeof result.profile?.email !== "string") {
+    throw new Error("The API did not return the updated profile email.");
+  }
+
+  const emailPending = Boolean(result.email_change_pending);
+  if (!emailPending) {
+    const session = await getProfileSession();
+    session.user.email = result.profile.email;
+    writeSession(session);
+  }
+  return { emailPending, email: result.profile.email };
+}
+
 async function getProfileSession() {
   let session = readSession();
   if (session?.refresh && (!session.access || isAccessTokenExpired(session.access))) {
-    if (!(await refreshToken())) {
+    const refreshResult = await refreshToken();
+    if (refreshResult === "rejected") {
       clearStoredSession();
       throw new Error("Your admin session has expired. Please sign in again.");
     }
+    if (refreshResult === "unavailable") throw createAuthRefreshUnavailableError();
     session = readSession();
   }
   if (!session?.access || isAccessTokenExpired(session.access)) {

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Mail, MapPin, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EditableProfileField } from "../../../profile-field";
 import { countryDisplayName } from "../../../countries";
@@ -13,6 +14,7 @@ import {
 } from "@/lib/api";
 import { StudentPageSkeleton } from "../../../student/src/components/student-page-skeleton";
 import { useAuth } from "@/lib/auth";
+import { rememberEmailChangeForLogin } from "../../../email-change-login";
 
 export const Route = createFileRoute("/tutor/settings")({
   component: TutorSettings,
@@ -50,7 +52,7 @@ const emptyProfile: TutorProfileData = {
 };
 
 function TutorSettings() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, logout } = useAuth();
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState(emptyProfile);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -62,7 +64,6 @@ function TutorSettings() {
   const [cvMessage, setCvMessage] = useState<string | null>(null);
   const [cvDownloadUrl, setCvDownloadUrl] = useState<string | null>(null);
   const [cvDownloadError, setCvDownloadError] = useState<string | null>(null);
-  const [emailNotice, setEmailNotice] = useState<string | null>(null);
 
   const fullName = `${profile.firstName} ${profile.lastName}`.trim() || "Tutor";
 
@@ -118,21 +119,20 @@ function TutorSettings() {
   if (loading) return <StudentPageSkeleton variant="profile" />;
 
   async function saveField(field: string, value: string, key: keyof TutorProfileData) {
+    if (field === "email" && value.toLowerCase() === profile.email.trim().toLowerCase()) return;
     const result = await updateProfileField(field, value);
-    setProfile((current) => ({ ...current, [key]: value }));
     if (field === "email") {
-      setEmailNotice(result.emailPending
-        ? "Confirm the email change using the message sent to your new address."
-        : "Email updated.");
+      rememberEmailChangeForLogin(value, result.emailPending);
+      await logout();
+      return;
     }
+    setProfile((current) => ({ ...current, [key]: value }));
     if (field === "first_name" || field === "second_name") {
       setUser(user ? {
         ...user,
         ...(field === "first_name" ? { first_name: value } : { last_name: value }),
         full_name: field === "first_name" ? `${value} ${profile.lastName}`.trim() : `${profile.firstName} ${value}`.trim(),
       } : user);
-    } else if (field === "email" && !result.emailPending && user) {
-      setUser({ ...user, email: value });
     }
   }
 
@@ -197,35 +197,69 @@ function TutorSettings() {
   }
 
   return (
-    <div className="professional-settings mx-auto min-h-[calc(100vh-4rem)] w-full max-w-[1180px] space-y-6 px-1 pb-24 sm:px-2 lg:pb-8">
+    <div className="professional-settings mx-auto min-h-[calc(100vh-4rem)] w-full max-w-[1240px] space-y-6 px-1 pb-24 sm:px-2 lg:pb-8">
       <main className="relative flex flex-col gap-5">
-        <section className="overflow-hidden rounded-[20px] border border-[#dfe5e1] bg-card dark:border-[#293b30]">
-          <div className="relative flex flex-col items-center gap-5 p-5 text-center sm:flex-row sm:px-7 sm:text-left">
-          <div className="relative grid h-[112px] w-[112px] shrink-0 place-items-center overflow-hidden rounded-full border-4 border-white bg-gradient-to-br from-amber-100 to-emerald-100 text-3xl font-bold text-[#166534] shadow-md dark:border-[#293b30]">
-            {avatarUrl
-              ? <img src={avatarUrl} alt={`${fullName} profile`} className="absolute inset-0 h-full w-full object-cover" />
-              : `${profile.firstName[0] ?? ""}${profile.lastName[0] ?? ""}`}
-          </div>
+        <section className="settings-profile-hero overflow-hidden rounded-[20px] border border-[#dfe5e1] bg-card dark:border-[#293b30]">
+          <div className="settings-profile-cover h-[72px] sm:h-24" aria-hidden="true" />
+          <div className="relative px-5 pb-5 sm:px-7 sm:pb-6">
+            <div className="relative z-10 -mt-12 flex flex-col items-center gap-4 text-center sm:-mt-[60px] sm:flex-row sm:items-end sm:gap-5 sm:text-left">
+              <div className="settings-profile-avatar relative grid h-[92px] w-[92px] shrink-0 place-items-center overflow-hidden rounded-full border-4 border-white bg-gradient-to-br from-emerald-100 to-emerald-200 text-3xl font-bold text-[#0a5438] sm:h-[118px] sm:w-[118px]">
+                {avatarUrl
+                  ? <img src={avatarUrl} alt={`${fullName} profile`} className="absolute inset-0 h-full w-full object-cover" />
+                  : `${profile.firstName[0] ?? ""}${profile.lastName[0] ?? ""}`}
+              </div>
 
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold text-[#166534] dark:text-emerald-300">
-              {fullName}
-            </h1>
-            <a
-              href={`mailto:${profile.email}`}
-              className="mt-1 block truncate text-sm font-semibold text-[#166534] underline dark:text-emerald-300"
-            >
-              {profile.email}
-            </a>
-            <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm font-medium text-[#166534] dark:text-emerald-300 sm:justify-start">
-              {profile.country && <span>{profile.country}</span>}
-              {profile.phone && <span>{profile.phone}</span>}
+              <div className="min-w-0 flex-1 sm:pb-2">
+                <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                  <h1 className="text-2xl font-bold tracking-tight text-[#142019] dark:text-white">
+                    {fullName}
+                  </h1>
+                  <span className="settings-role-badge rounded-full px-3 py-1 text-xs font-semibold">
+                    {profile.role}
+                  </span>
+                </div>
+                <div className="mt-4 grid w-full grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {profile.email && (
+                    <a
+                      href={`mailto:${profile.email}`}
+                      className="settings-profile-detail min-w-0 sm:col-span-2 xl:col-span-1"
+                    >
+                      <span className="settings-profile-detail-icon">
+                        <Mail className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="settings-profile-detail-copy">
+                        <span className="settings-profile-detail-label">Email</span>
+                        <span className="settings-profile-detail-value">{profile.email}</span>
+                      </span>
+                    </a>
+                  )}
+                  {profile.country && (
+                    <div className="settings-profile-detail min-w-0">
+                      <span className="settings-profile-detail-icon">
+                        <MapPin className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="settings-profile-detail-copy">
+                        <span className="settings-profile-detail-label">Location</span>
+                        <span className="settings-profile-detail-value">{profile.country}</span>
+                      </span>
+                    </div>
+                  )}
+                  {profile.phone && (
+                    <div className="settings-profile-detail min-w-0">
+                      <span className="settings-profile-detail-icon">
+                        <Phone className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="settings-profile-detail-copy">
+                        <span className="settings-profile-detail-label">Phone</span>
+                        <span className="settings-profile-detail-value">{profile.phone}</span>
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
-          </div>
         </section>
-
-        {emailNotice && <p role="status" className="rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">{emailNotice}</p>}
 
         <div className="grid items-start gap-5 min-[1200px]:grid-cols-[1.8fr_1fr]">
           <section
@@ -242,7 +276,7 @@ function TutorSettings() {
             </div>
             <div className="space-y-6 p-5 sm:p-6">
               <div className="rounded-2xl border border-[#edf0ed] bg-[#fafcfb] p-4 dark:border-[#293b30] dark:bg-[#17251d]">
-                <label className="flex flex-col gap-2">
+                <label className="settings-upload-zone flex flex-col gap-2">
                   <span className="text-sm font-semibold text-[#344239] dark:text-[#d1d5db]">Profile photo</span>
                   <span className="text-xs text-[#66736b] dark:text-[#a6b8aa]">JPG or PNG. Choose a clear, professional image.</span>
                 <input
@@ -269,6 +303,14 @@ function TutorSettings() {
                 <EditableProfileField label="Phone" type="tel" value={profile.phone} onSave={(value) => saveField("phone", value, "phone")} />
                 <EditableProfileField label="Date of Birth" type="date" value={profile.dateOfBirth} onSave={(value) => saveField("date_of_birth", value, "dateOfBirth")} />
                 <EditableProfileField label="Country" type="country" value={profile.country} onSave={(value) => saveField("country", value, "country")} />
+              </div>
+              <div className="border-t border-[#e2e8e4] pt-5 dark:border-[#293b30]">
+                <EditableProfileField
+                  label="About you"
+                  type="textarea"
+                  value={profile.bio}
+                  onSave={(value) => saveField("bio", value, "bio")}
+                />
               </div>
             </div>
           </section>
@@ -308,7 +350,7 @@ function TutorSettings() {
                 <p className="-mt-4 text-xs text-muted-foreground">
                   Include qualification, awarding institution, and year where relevant.
                 </p>
-                <label className="flex flex-col gap-2">
+                <label className="settings-upload-zone flex flex-col gap-2">
                   <span className="text-sm font-semibold text-foreground">Curriculum vitae (PDF)</span>
                   <span className="text-xs text-muted-foreground">
                     PDF up to 10 MB. Your CV is private and is only accessible to you and administrators.
@@ -368,18 +410,6 @@ function TutorSettings() {
               </dl>
             </section>
 
-            <section
-              className="rounded-xl border border-gray-200 bg-card p-5 sm:p-6"
-              aria-labelledby="profile-bio-title"
-            >
-              <h2
-                id="profile-bio-title"
-                className="mb-4 border-b border-gray-200 pb-4 text-lg font-medium text-foreground dark:border-border"
-              >
-                BIOS
-              </h2>
-              <EditableProfileField label="About you" type="textarea" value={profile.bio} onSave={(value) => saveField("bio", value, "bio")} />
-            </section>
           </aside>
         </div>
       </main>

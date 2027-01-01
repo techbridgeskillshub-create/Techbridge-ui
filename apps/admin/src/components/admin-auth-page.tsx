@@ -1,9 +1,10 @@
 import { useRouter } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getCurrentUser, login, logout, registerAdmin, resendAdminSignupEmail } from "@/lib/api";
 import { getUserFacingErrorMessage } from "../../../error-messages";
 import { PasswordResetRequestPage } from "../../../password-reset-request-page";
+import { consumeEmailChangeForLogin } from "../../../email-change-login";
 
 const ALLOWED_ROLES = ["admin", "super_admin", "staff"];
 
@@ -20,6 +21,18 @@ export function AdminAuthPage() {
   const [loading, setLoading] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
   const [isRequestingPasswordReset, setIsRequestingPasswordReset] = useState(false);
+
+  useEffect(() => {
+    const emailChange = consumeEmailChangeForLogin();
+    if (emailChange) {
+      setEmail(emailChange.email);
+      setNotice(
+        emailChange.confirmationPending
+          ? "Check your new inbox to confirm the email change, then sign in with this email."
+          : "Your login email has changed. Sign in with this email.",
+      );
+    }
+  }, []);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

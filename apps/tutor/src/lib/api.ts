@@ -21,9 +21,12 @@ import {
 } from "../../../supabase-email-confirmation";
 import {
   auditAuthEvent,
+  createAuthRefreshUnavailableError,
+  isRefreshTokenRejectedStatus,
   AuthTimeoutError,
   fetchWithTimeout,
   redirectToPortalAuth,
+  type AuthRefreshResult,
 } from "../../../auth-resilience";
 
 export type Course = {
@@ -384,10 +387,12 @@ export async function uploadCourseThumbnail(file: File): Promise<string> {
 
   let session = readSession();
   if (session?.refresh && (!session.access || isAccessTokenExpired(session.access))) {
-    if (!(await refreshToken())) {
+    const refreshResult = await refreshToken();
+    if (refreshResult === "rejected") {
       clearStoredSession();
       throw new Error("Your tutor session has expired. Please sign in again.");
     }
+    if (refreshResult === "unavailable") throw createAuthRefreshUnavailableError();
     session = readSession();
   }
   if (!session?.access || isAccessTokenExpired(session.access)) {
@@ -456,10 +461,12 @@ export async function uploadCourseLessonFile(file: File): Promise<string> {
 
   let session = readSession();
   if (session?.refresh && (!session.access || isAccessTokenExpired(session.access))) {
-    if (!(await refreshToken())) {
+    const refreshResult = await refreshToken();
+    if (refreshResult === "rejected") {
       clearStoredSession();
       throw new Error("Your tutor session has expired. Please sign in again.");
     }
+    if (refreshResult === "unavailable") throw createAuthRefreshUnavailableError();
     session = readSession();
   }
   if (!session?.access || isAccessTokenExpired(session.access)) {
@@ -566,7 +573,7 @@ function writeSession(session: any | null, keepSignedIn?: boolean) {
   }
 }
 
-let refreshInFlight: Promise<boolean> | null = null;
+let refreshInFlight: Promise<AuthRefreshResult> | null = null;
 
 function isPublicApiRequest(method: string, path: string) {
   if (method !== "GET") return false;
@@ -613,7 +620,7 @@ export function isAccessTokenExpired(token: string | undefined) {
   }
 }
 
-async function refreshToken(): Promise<boolean> {
+async function refreshToken(): Promise<AuthRefreshResult> {
   if (refreshInFlight) return refreshInFlight;
   refreshInFlight = refreshTokenInternal();
   try {
@@ -623,9 +630,9 @@ async function refreshToken(): Promise<boolean> {
   }
 }
 
-async function refreshTokenInternal(): Promise<boolean> {
+async function refreshTokenInternal(): Promise<AuthRefreshResult> {
   const session = readSession();
-  if (!session?.refresh) return false;
+  if (!session?.refresh) return "rejected";
 
   const startedAt = performance.now();
   auditAuthEvent("tutor", "refresh_start", 0);
@@ -650,24 +657,23 @@ async function refreshTokenInternal(): Promise<boolean> {
         Math.round(performance.now() - startedAt),
         refreshResponse.status,
       );
-      return false;
+      return isRefreshTokenRejectedStatus(refreshResponse.status) ? "rejected" : "unavailable";
     }
     const data = (await refreshResponse.json()) as SupabaseSession;
     if (data?.access_token) {
       writeSession(normalizeSession(data));
       auditAuthEvent("tutor", "refresh_success", Math.round(performance.now() - startedAt));
-      return true;
+      return "success";
     }
     auditAuthEvent("tutor", "refresh_failure", Math.round(performance.now() - startedAt));
-    return false;
+    return "unavailable";
   } catch (error) {
     if (error instanceof AuthTimeoutError) {
       auditAuthEvent("tutor", "refresh_timeout", Math.round(performance.now() - startedAt));
-      clearStoredSession();
     } else {
       auditAuthEvent("tutor", "refresh_failure", Math.round(performance.now() - startedAt));
     }
-    return false;
+    return "unavailable";
   }
 }
 
@@ -682,13 +688,17 @@ async function apiRequest<T>(
   const publicRequest = isPublicApiRequest(method, path);
   let session = readSession();
 
-  if (session?.access && isAccessTokenExpired(session.access) && session.refresh) {
-    const refreshed = await refreshToken();
-    if (!refreshed) {
+  if (session?.refresh && isAccessTokenExpired(session.access)) {
+    const refreshResult = await refreshToken();
+    if (refreshResult === "rejected") {
       if (publicRequest) writeSession(null);
       else clearStoredSession();
+      session = null;
+    } else if (refreshResult === "unavailable" && !publicRequest) {
+      throw createAuthRefreshUnavailableError();
+    } else {
+      session = readSession();
     }
-    session = readSession();
   }
 
   if (!session?.access || isAccessTokenExpired(session.access)) {
@@ -747,16 +757,19 @@ async function apiRequest<T>(
     }
 
     if (response.status === 401 && !retried) {
-      const refreshed = await refreshToken();
-      if (refreshed) {
+      const refreshResult = await refreshToken();
+      if (refreshResult === "success") {
         return apiRequest<T>(path, init, true);
       }
-      clearStoredSession();
-      const authError = new Error(
-        "Your tutor session has expired. Please sign in again.",
-      ) as Error & { status?: number };
-      authError.status = 401;
-      throw authError;
+      if (refreshResult === "rejected") {
+        clearStoredSession();
+        const authError = new Error(
+          "Your tutor session has expired. Please sign in again.",
+        ) as Error & { status?: number };
+        authError.status = 401;
+        throw authError;
+      }
+      throw createAuthRefreshUnavailableError();
     }
 
     // Read the body exactly once, as text - a Response's body stream can only
@@ -1514,10 +1527,12 @@ export async function getProfile() {
 async function getProfileSession() {
   let session = readSession();
   if (session?.refresh && (!session.access || isAccessTokenExpired(session.access))) {
-    if (!(await refreshToken())) {
+    const refreshResult = await refreshToken();
+    if (refreshResult === "rejected") {
       clearStoredSession();
       throw new Error("Your tutor session has expired. Please sign in again.");
     }
+    if (refreshResult === "unavailable") throw createAuthRefreshUnavailableError();
     session = readSession();
   }
   if (!session?.access || isAccessTokenExpired(session.access)) {
@@ -1590,6 +1605,28 @@ export async function updateProfileField(
   value: string,
 ): Promise<{ emailPending: boolean }> {
   const session = await getProfileSession();
+  if (field === "email") {
+    const result = await apiRequest<{
+      profile?: { email?: string | null };
+      email_change_pending?: boolean;
+    }>("/me/", {
+      method: "PATCH",
+      body: JSON.stringify({ email: value }),
+    });
+    if (!result.profile) {
+      throw new Error("The API did not return the updated profile.");
+    }
+    const emailPending = Boolean(result.email_change_pending);
+    if (!emailPending) {
+      if (typeof result.profile.email !== "string") {
+        throw new Error("The API did not return the updated email address.");
+      }
+      session.user.email = result.profile.email;
+      writeSession(session);
+    }
+    return { emailPending };
+  }
+
   const publicTutorFields = [
     "first_name",
     "second_name",
@@ -1606,8 +1643,7 @@ export async function updateProfileField(
   }
   const { url, anonKey } = getSupabaseConfig();
   const result = await updateSupabaseUserProfile({
-    metadata: field === "email" ? {} : { [field]: value },
-    ...(field === "email" ? { email: value } : {}),
+    metadata: { [field]: value },
     supabaseUrl: url,
     anonKey,
     accessToken: session.access,
@@ -1617,7 +1653,7 @@ export async function updateProfileField(
   if (field === "first_name") session.user.first_name = value;
   if (field === "second_name") session.user.last_name = value;
   writeSession(session);
-  return { emailPending: field === "email" && Boolean(result.newEmail) };
+  return { emailPending: false };
 }
 
 export async function getMyCertificates() {

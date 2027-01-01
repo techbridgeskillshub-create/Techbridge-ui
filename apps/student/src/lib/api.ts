@@ -19,9 +19,12 @@ import {
 } from "../../../supabase-email-confirmation";
 import {
   auditAuthEvent,
+  createAuthRefreshUnavailableError,
+  isRefreshTokenRejectedStatus,
   AuthTimeoutError,
   fetchWithTimeout,
   redirectToPortalAuth,
+  type AuthRefreshResult,
 } from "../../../auth-resilience";
 
 const API_BASE = getApiBaseUrl();
@@ -381,7 +384,7 @@ function writeSession(session: AuthSession | null, keepSignedIn?: boolean) {
   }
 }
 
-let refreshInFlight: Promise<boolean> | null = null;
+let refreshInFlight: Promise<AuthRefreshResult> | null = null;
 
 function isPublicApiRequest(method: string, path: string) {
   if (method !== "GET") return false;
@@ -426,7 +429,7 @@ export function isAccessTokenExpired(token: string | undefined) {
   }
 }
 
-async function refreshToken(): Promise<boolean> {
+async function refreshToken(): Promise<AuthRefreshResult> {
   if (refreshInFlight) return refreshInFlight;
   refreshInFlight = refreshTokenInternal();
   try {
@@ -436,9 +439,9 @@ async function refreshToken(): Promise<boolean> {
   }
 }
 
-async function refreshTokenInternal(): Promise<boolean> {
+async function refreshTokenInternal(): Promise<AuthRefreshResult> {
   const session = readSession();
-  if (!session?.refresh) return false;
+  if (!session?.refresh) return "rejected";
 
   const startedAt = performance.now();
   auditAuthEvent("student", "refresh_start", 0);
@@ -463,25 +466,24 @@ async function refreshTokenInternal(): Promise<boolean> {
         Math.round(performance.now() - startedAt),
         refreshResponse.status,
       );
-      return false;
+      return isRefreshTokenRejectedStatus(refreshResponse.status) ? "rejected" : "unavailable";
     }
 
     const data = (await refreshResponse.json()) as SupabaseSession;
     if (data?.access_token) {
       writeSession(normalizeSession(data));
       auditAuthEvent("student", "refresh_success", Math.round(performance.now() - startedAt));
-      return true;
+      return "success";
     }
     auditAuthEvent("student", "refresh_failure", Math.round(performance.now() - startedAt));
-    return false;
+    return "unavailable";
   } catch (error) {
     if (error instanceof AuthTimeoutError) {
       auditAuthEvent("student", "refresh_timeout", Math.round(performance.now() - startedAt));
-      clearStoredSession();
     } else {
       auditAuthEvent("student", "refresh_failure", Math.round(performance.now() - startedAt));
     }
-    return false;
+    return "unavailable";
   }
 }
 
@@ -495,15 +497,16 @@ export async function apiRequest<T>(
   const publicRequest = isPublicApiRequest(method, path);
   let session = readSession();
 
-  if (
-    !publicRequest &&
-    session?.access &&
-    isAccessTokenExpired(session.access) &&
-    session.refresh
-  ) {
-    const refreshed = await refreshToken();
-    if (!refreshed) clearStoredSession();
-    session = readSession();
+  if (!publicRequest && session?.refresh && isAccessTokenExpired(session.access)) {
+    const refreshResult = await refreshToken();
+    if (refreshResult === "rejected") {
+      clearStoredSession();
+      session = null;
+    } else if (refreshResult === "unavailable") {
+      throw createAuthRefreshUnavailableError();
+    } else {
+      session = readSession();
+    }
   }
 
   if (!session?.access || isAccessTokenExpired(session.access)) {
@@ -548,16 +551,19 @@ export async function apiRequest<T>(
 
     if (!response.ok) {
       if (response.status === 401 && !retried) {
-        const refreshed = await refreshToken();
-        if (refreshed) {
+        const refreshResult = await refreshToken();
+        if (refreshResult === "success") {
           return apiRequest<T>(path, init, true);
         }
-        clearStoredSession();
-        const authError = new Error(
-          "Your student session has expired. Please sign in again.",
-        ) as Error & { status?: number };
-        authError.status = 401;
-        throw authError;
+        if (refreshResult === "rejected") {
+          clearStoredSession();
+          const authError = new Error(
+            "Your student session has expired. Please sign in again.",
+          ) as Error & { status?: number };
+          authError.status = 401;
+          throw authError;
+        }
+        throw createAuthRefreshUnavailableError();
       }
 
       let detail = `Request failed with ${response.status}`;
@@ -648,10 +654,12 @@ export function getProfile() {
 async function getProfileSession() {
   let session = readSession();
   if (session?.refresh && (!session.access || isAccessTokenExpired(session.access))) {
-    if (!(await refreshToken())) {
+    const refreshResult = await refreshToken();
+    if (refreshResult === "rejected") {
       clearStoredSession();
       throw new Error("Your student session has expired. Please sign in again.");
     }
+    if (refreshResult === "unavailable") throw createAuthRefreshUnavailableError();
     session = readSession();
   }
   if (!session?.access || isAccessTokenExpired(session.access)) {
@@ -700,10 +708,31 @@ export async function updateProfileField(
   value: string,
 ): Promise<{ emailPending: boolean }> {
   const session = await getProfileSession();
+  if (field === "email") {
+    const result = await apiRequest<{
+      profile?: { email?: string | null };
+      email_change_pending?: boolean;
+    }>("/me/", {
+      method: "PATCH",
+      body: JSON.stringify({ email: value }),
+    });
+    if (!result.profile) {
+      throw new Error("The API did not return the updated profile.");
+    }
+    const emailPending = Boolean(result.email_change_pending);
+    if (!emailPending) {
+      if (typeof result.profile.email !== "string") {
+        throw new Error("The API did not return the updated email address.");
+      }
+      session.user.email = result.profile.email;
+      writeSession(session);
+    }
+    return { emailPending };
+  }
+
   const { url, anonKey } = getSupabaseConfig();
   const result = await updateSupabaseUserProfile({
-    metadata: field === "email" ? {} : { [field]: value },
-    ...(field === "email" ? { email: value } : {}),
+    metadata: { [field]: value },
     supabaseUrl: url,
     anonKey,
     accessToken: session.access,
@@ -712,9 +741,8 @@ export async function updateProfileField(
   if (result.email) session.user.email = result.email;
   if (field === "first_name") session.user.first_name = value;
   if (field === "second_name") session.user.last_name = value;
-  if (field === "email" && result.email) session.user.email = result.email;
   writeSession(session);
-  return { emailPending: field === "email" && Boolean(result.newEmail) };
+  return { emailPending: false };
 }
 
 export async function patchProfile(data: Record<string, any>) {

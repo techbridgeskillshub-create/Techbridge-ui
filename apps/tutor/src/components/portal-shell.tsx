@@ -32,7 +32,7 @@ import { useAuth } from "@/lib/auth";
 import { countryFlagUrl } from "../../../countries";
 import { EmeraldAndroidBottomNav } from "../../../emerald-ui";
 import { useMobileNavigation } from "../../../use-mobile-navigation";
-import { AdSenseSlot } from "../../../adsense";
+// import { AdSenseSlot } from "../../../adsense"; Temporarily disabled.
 
 export type NavItem = {
   label: string;
@@ -545,12 +545,14 @@ export function PortalShell({
             <Outlet />
           </main>
         </div>
+        {/* Temporarily disabled; retain the placement for later.
         {!isTutorForum && !isTutorSettings && (
           <AdSenseSlot
             placement="in-content"
             className="mx-auto my-6 mb-24 w-full max-w-5xl px-3 sm:px-6 lg:mb-6 lg:px-8"
           />
         )}
+        */}
         <EmeraldAndroidBottomNav
           items={[
             { label: "Home", href: "/tutor/dashboard", icon: <Home /> },

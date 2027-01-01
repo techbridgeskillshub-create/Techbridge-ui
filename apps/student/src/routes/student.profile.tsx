@@ -1,12 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertCircle, Camera } from "lucide-react";
+import { AlertCircle, Mail, MapPin, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EditableProfileField } from "../../../profile-field";
 import { countryDisplayName } from "../../../countries";
 import { getProfile, updateProfileAvatar, updateProfileField, uploadProfileImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { StudentPageSkeleton } from "@/components/student-page-skeleton";
+import { rememberEmailChangeForLogin } from "../../../email-change-login";
 export const Route = createFileRoute("/student/profile")({
   component: Profile,
+  pendingComponent: () => <StudentPageSkeleton variant="profile" />,
 });
 
 interface ProfileData {
@@ -36,11 +39,10 @@ const emptyProfile: ProfileData = {
 };
 
 function Profile() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, logout } = useAuth();
   const [profile, setProfile] = useState(emptyProfile);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [emailNotice, setEmailNotice] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [photoSuccess, setPhotoSuccess] = useState<string | null>(null);
   const [photoUploading, setPhotoUploading] = useState(false);
@@ -80,7 +82,13 @@ function Profile() {
   }, []);
 
   async function saveField(field: string, value: string, key: keyof ProfileData) {
+    if (field === "email" && value.toLowerCase() === profile.email.trim().toLowerCase()) return;
     const result = await updateProfileField(field, value);
+    if (field === "email") {
+      rememberEmailChangeForLogin(value, result.emailPending);
+      await logout();
+      return;
+    }
     setProfile((current) => ({ ...current, [key]: value }));
     if (user && (field === "first_name" || field === "second_name")) {
       const firstName = field === "first_name" ? value : profile.firstName;
@@ -91,15 +99,6 @@ function Profile() {
         last_name: secondName,
         full_name: `${firstName} ${secondName}`.trim(),
       });
-    } else if (user && field === "email" && !result.emailPending) {
-      setUser({ ...user, email: value });
-    }
-    if (field === "email") {
-      setEmailNotice(
-        result.emailPending
-          ? "Confirm the email change using the message sent to your new address."
-          : "Email updated.",
-      );
     }
   }
 
@@ -124,49 +123,77 @@ function Profile() {
     }
   }
 
+  if (loading) return <StudentPageSkeleton variant="profile" />;
+
   return (
-    <div className="-mx-3 -mt-4 min-h-[calc(100vh-4rem)] bg-[#f9fafb] pb-8 dark:bg-background sm:-mx-6 sm:-mt-6 lg:-mx-8 lg:-mt-8">
-      <div
-        className="absolute left-0 right-0 top-0 h-[200px] bg-[#166534] dark:bg-[#111b16] sm:h-[220px]"
-        aria-hidden="true"
-      />
-      <main className="relative mx-auto flex max-w-[1100px] flex-col gap-5 px-4 pb-8 pt-20 sm:px-5 sm:pt-[100px]">
-        <section className="relative flex min-h-[120px] flex-col items-center rounded-2xl border border-gray-200 bg-card px-5 pb-5 pt-[60px] text-center shadow-sm sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-7 sm:py-5 sm:pl-40 sm:text-left">
-          <div className="absolute left-1/2 top-[-60px] grid h-[120px] w-[120px] -translate-x-1/2 place-items-center overflow-hidden rounded-full border-[5px] border-card bg-gradient-to-br from-amber-200 via-orange-100 to-emerald-100 text-3xl font-bold text-[#166534] shadow-md sm:left-[30px] sm:top-[-50px] sm:h-[140px] sm:w-[140px] sm:translate-x-0 sm:text-4xl">
-            {avatar && !photoFailed ? (
-              <img
-                src={avatar}
-                alt={`${fullName}'s profile`}
-                className="h-full w-full object-cover"
-                onError={() => setPhotoFailed(true)}
-              />
-            ) : (
-              `${profile.firstName[0] ?? ""}${profile.lastName[0] ?? ""}`
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold text-[#166534] dark:text-emerald-300">{fullName}</h1>
-            <p className="mt-1 truncate text-sm font-semibold text-[#166534] dark:text-emerald-300">
-              {profile.email}
-            </p>
-            <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm font-medium text-[#166534] dark:text-emerald-300 sm:justify-start">
-              {profile.country && <span>{profile.country}</span>}
-              {profile.phone && <span>{profile.phone}</span>}
+    <div className="professional-settings mx-auto min-h-[calc(100vh-4rem)] w-full max-w-[1240px] space-y-6 px-1 pb-24 sm:px-2 lg:pb-8">
+      <main className="relative flex flex-col gap-5">
+        <section className="settings-profile-hero overflow-hidden rounded-[20px] border border-[#dfe5e1] bg-card dark:border-[#293b30]">
+          <div className="settings-profile-cover h-[72px] sm:h-24" aria-hidden="true" />
+          <div className="relative px-5 pb-5 sm:px-7 sm:pb-6">
+            <div className="relative z-10 -mt-12 flex flex-col items-center gap-4 text-center sm:-mt-[60px] sm:flex-row sm:items-end sm:gap-5 sm:text-left">
+              <div className="settings-profile-avatar relative grid h-[92px] w-[92px] shrink-0 place-items-center overflow-hidden rounded-full border-4 border-white bg-gradient-to-br from-emerald-100 to-emerald-200 text-3xl font-bold text-[#0a5438] sm:h-[118px] sm:w-[118px]">
+                {avatar && !photoFailed ? (
+                  <img
+                    src={avatar}
+                    alt={`${fullName}'s profile`}
+                    className="absolute inset-0 h-full w-full object-cover"
+                    onError={() => setPhotoFailed(true)}
+                  />
+                ) : (
+                  `${profile.firstName[0] ?? ""}${profile.lastName[0] ?? ""}`
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1 sm:pb-2">
+                <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                  <h1 className="text-2xl font-bold tracking-tight text-[#142019] dark:text-white">
+                    {fullName}
+                  </h1>
+                  <span className="settings-role-badge rounded-full px-3 py-1 text-xs font-semibold">
+                    {profile.role}
+                  </span>
+                </div>
+                <div className="mt-4 grid w-full grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {profile.email && (
+                    <a
+                      href={`mailto:${profile.email}`}
+                      className="settings-profile-detail min-w-0 sm:col-span-2 xl:col-span-1"
+                    >
+                      <span className="settings-profile-detail-icon">
+                        <Mail className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="settings-profile-detail-copy">
+                        <span className="settings-profile-detail-label">Email</span>
+                        <span className="settings-profile-detail-value">{profile.email}</span>
+                      </span>
+                    </a>
+                  )}
+                  {profile.country && (
+                    <div className="settings-profile-detail min-w-0">
+                      <span className="settings-profile-detail-icon">
+                        <MapPin className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="settings-profile-detail-copy">
+                        <span className="settings-profile-detail-label">Location</span>
+                        <span className="settings-profile-detail-value">{profile.country}</span>
+                      </span>
+                    </div>
+                  )}
+                  {profile.phone && (
+                    <div className="settings-profile-detail min-w-0">
+                      <span className="settings-profile-detail-icon">
+                        <Phone className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="settings-profile-detail-copy">
+                        <span className="settings-profile-detail-label">Phone</span>
+                        <span className="settings-profile-detail-value">{profile.phone}</span>
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-            <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted focus-within:ring-2 focus-within:ring-ring">
-              <Camera className="h-4 w-4" aria-hidden="true" />
-              {photoUploading ? "Uploading photo..." : "Change profile photo"}
-              <input
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                disabled={photoUploading}
-                onChange={(event) => {
-                  void handlePhotoUpload(event.currentTarget.files?.[0]);
-                  event.currentTarget.value = "";
-                }}
-              />
-            </label>
           </div>
         </section>
 
@@ -179,44 +206,62 @@ function Profile() {
             {error}
           </p>
         )}
-        {emailNotice && (
-          <p
-            role="status"
-            className="rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground"
-          >
-            {emailNotice}
-          </p>
-        )}
-        {photoError && (
-          <p
-            role="alert"
-            className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
-          >
-            {photoError}
-          </p>
-        )}
-        {photoSuccess && (
-          <p
-            role="status"
-            className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"
-          >
-            {photoSuccess}
-          </p>
-        )}
 
         <div className="grid items-start gap-5 min-[1200px]:grid-cols-[1.8fr_1fr]">
           <section
-            className="rounded-xl border border-gray-200 bg-card p-5 sm:p-6"
+            className="overflow-hidden rounded-[20px] border border-[#dfe5e1] bg-card dark:border-[#293b30]"
             aria-labelledby="personal-information-title"
           >
-            <h2
-              id="personal-information-title"
-              className="mb-5 border-b border-gray-200 pb-4 text-lg font-medium text-foreground dark:border-border"
-            >
-              Personal Information
-            </h2>
-            <div className="space-y-5">
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="border-b border-[#edf0ed] px-5 py-5 dark:border-[#293b30] sm:px-6">
+              <h2
+                id="personal-information-title"
+                className="text-lg font-semibold text-[#17201a] dark:text-white"
+              >
+                Personal information
+              </h2>
+              <p className="mt-1 text-sm text-[#66736b] dark:text-[#a6b8aa]">
+                Update the details shown on your student profile.
+              </p>
+            </div>
+            <div className="space-y-6 p-5 sm:p-6">
+              <div className="rounded-2xl border border-[#edf0ed] bg-[#fafcfb] p-4 dark:border-[#293b30] dark:bg-[#17251d]">
+                <label className="settings-upload-zone flex flex-col gap-2">
+                  <span className="text-sm font-semibold text-[#344239] dark:text-[#d1d5db]">
+                    Profile photo
+                  </span>
+                  <span className="text-xs text-[#66736b] dark:text-[#a6b8aa]">
+                    JPG or PNG. Choose a clear photo for your profile.
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={photoUploading}
+                    onChange={(event) => {
+                      const input = event.currentTarget;
+                      const file = input.files?.[0];
+                      input.value = "";
+                      void handlePhotoUpload(file);
+                    }}
+                    className="mt-1 w-full rounded-xl border border-[#dfe5e1] bg-white px-3 py-2.5 text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-emerald-800 dark:border-[#34493a] dark:bg-[#111b16] dark:text-foreground"
+                  />
+                </label>
+              </div>
+              {photoUploading && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  Uploading profile photo...
+                </p>
+              )}
+              {photoError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {photoError}
+                </p>
+              )}
+              {photoSuccess && (
+                <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">
+                  {photoSuccess}
+                </p>
+              )}
+              <div className="grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-2">
                 <EditableProfileField
                   label="First Name"
                   value={profile.firstName}
@@ -227,14 +272,12 @@ function Profile() {
                   value={profile.lastName}
                   onSave={(value) => saveField("second_name", value, "lastName")}
                 />
-              </div>
-              <EditableProfileField
-                label="Email"
-                type="email"
-                value={profile.email}
-                onSave={(value) => saveField("email", value, "email")}
-              />
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <EditableProfileField
+                  label="Email"
+                  type="email"
+                  value={profile.email}
+                  onSave={(value) => saveField("email", value, "email")}
+                />
                 <EditableProfileField
                   label="Phone"
                   type="tel"
@@ -247,51 +290,54 @@ function Profile() {
                   value={profile.dateOfBirth}
                   onSave={(value) => saveField("date_of_birth", value, "dateOfBirth")}
                 />
+                <EditableProfileField
+                  label="Country"
+                  type="country"
+                  value={profile.country}
+                  onSave={(value) => saveField("country", value, "country")}
+                />
               </div>
-              <EditableProfileField
-                label="Country"
-                type="country"
-                value={profile.country}
-                onSave={(value) => saveField("country", value, "country")}
-              />
             </div>
           </section>
 
           <aside className="flex flex-col gap-5">
             <section
-              className="rounded-xl border border-gray-200 bg-card p-5 sm:p-6"
-              aria-labelledby="account-status-title"
-            >
-              <h2
-                id="account-status-title"
-                className="mb-5 border-b border-gray-200 pb-4 text-lg font-medium text-foreground dark:border-border"
-              >
-                Account Status
-              </h2>
-              <dl className="flex flex-col gap-4">
-                <StatusRow label="Account Type" value={profile.role} />
-                <StatusRow label="Status" value={error ? "Unavailable" : "Profile loaded"} />
-                <StatusRow label="Student ID" value={profile.id || "Not available"} />
-                <StatusRow label="Member Since" value="Not available" last />
-              </dl>
-            </section>
-
-            <section
-              className="rounded-xl border border-gray-200 bg-card p-5 sm:p-6"
+              className="rounded-[20px] border border-[#dfe5e1] bg-card p-5 dark:border-[#293b30] sm:p-6"
               aria-labelledby="profile-bio-title"
             >
-              <h2
-                id="profile-bio-title"
-                className="mb-4 border-b border-gray-200 pb-4 text-lg font-medium text-foreground dark:border-border"
-              >
-                Biography
-              </h2>
+              <div className="mb-5 border-b border-[#edf0ed] pb-4 dark:border-[#293b30]">
+                <h2
+                  id="profile-bio-title"
+                  className="text-lg font-semibold text-[#17201a] dark:text-white"
+                >
+                  Biography
+                </h2>
+                <p className="mt-1 text-sm text-[#66736b] dark:text-[#a6b8aa]">
+                  Tell tutors a little about yourself.
+                </p>
+              </div>
               <EditableProfileField
                 label="About you"
                 type="textarea"
                 value={profile.bio}
                 onSave={(value) => saveField("bio", value, "bio")}
               />
+            </section>
+
+            <section
+              className="rounded-[20px] border border-[#dfe5e1] bg-card p-5 dark:border-[#293b30] sm:p-6"
+              aria-labelledby="account-details-title"
+            >
+              <h2
+                id="account-details-title"
+                className="mb-5 border-b border-[#edf0ed] pb-4 text-lg font-semibold text-[#17201a] dark:border-[#293b30] dark:text-white"
+              >
+                Account details
+              </h2>
+              <dl className="flex flex-col gap-4">
+                <ProfileDetailRow label="Account Type" value={profile.role} />
+                <ProfileDetailRow label="Student ID" value={profile.id || "Not available"} last />
+              </dl>
             </section>
           </aside>
         </div>
@@ -300,7 +346,7 @@ function Profile() {
   );
 }
 
-function StatusRow({
+function ProfileDetailRow({
   label,
   value,
   last = false,

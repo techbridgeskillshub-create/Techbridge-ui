@@ -75,7 +75,13 @@ function StudentLayout() {
   const isPublicExplorePage = normalizedPath === "/student/explore";
 
   useEffect(() => {
-    if (onLoginPage || isLoading) return;
+    if (isLoading) return;
+    if (onLoginPage) {
+      if (user && ALLOWED_ROLES.includes(user.role?.toLowerCase() ?? "")) {
+        void router.navigate({ to: "/student/dashboard" });
+      }
+      return;
+    }
     if (!user || !ALLOWED_ROLES.includes(user.role?.toLowerCase() ?? "")) {
       void router.navigate({ to: "/student" });
     }

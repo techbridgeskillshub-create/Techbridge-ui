@@ -38,7 +38,7 @@ export function EditableProfileField({
   }
 
   return (
-    <div className="min-w-0">
+    <div className="profile-editable-field min-w-0">
       <label className="flex min-w-0 flex-col">
         <span className="mb-2 text-[13px] font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
         {editing && type === "country" ? (
@@ -72,7 +72,7 @@ export function EditableProfileField({
           />
         )}
       </label>
-      <div className="mt-2 flex min-h-8 items-center gap-2">
+      <div className={`profile-editable-actions mt-2 flex min-h-8 items-center gap-2${editing ? " is-editing" : ""}`}>
         {editing ? (
           <>
             <button type="button" disabled={saving} onClick={() => void save()} className="inline-flex items-center gap-1 rounded-md bg-[#166534] px-2.5 py-1.5 text-xs font-medium text-white disabled:opacity-60">

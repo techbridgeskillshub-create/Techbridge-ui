@@ -11,10 +11,13 @@ import { useState, useEffect, useCallback } from "react";
 import {
   apiRequest,
   getCurrentUser,
+  logout as logoutFromApi,
+  updateLoginEmail,
   updateProfileAvatar,
   uploadProfileImage,
 } from "@/lib/api";
 import { ThemeSettings } from "@/components/theme-provider";
+import { rememberEmailChangeForLogin } from "../../../email-change-login";
 
 export const Route = createFileRoute("/admin/settings")({
   component: AdminSettings,
@@ -190,8 +193,8 @@ function TabButton({ id, label, icon: Icon, active, onClick }: TabButtonProps) {
       onClick={onClick}
       className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold w-full text-left transition-all ${
         active 
-          ? 'bg-blue-600 text-white dark:bg-blue-500 shadow-[0_6px_16px_rgba(37,99,235,0.18)]' 
-          : 'text-gray-600 dark:text-gray-400 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-950/30 dark:hover:text-blue-300'
+          ? 'bg-[#15855a] text-white dark:bg-[#0f6e4a] shadow-[0_6px_16px_rgba(21,133,90,0.18)]'
+          : 'text-gray-600 dark:text-gray-400 hover:bg-emerald-50 hover:text-emerald-800 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-300'
       }`}
     >
       <Icon className="h-4 w-4 flex-shrink-0" />
@@ -211,6 +214,9 @@ function AdminSettings() {
   const [saving, setSaving] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [emailDraft, setEmailDraft] = useState("");
+  const [emailSaving, setEmailSaving] = useState(false);
+  const [emailFeedback, setEmailFeedback] = useState<Toast | null>(null);
   // Profile form
   const [form, setForm] = useState({ 
     first_name: '', 
@@ -250,6 +256,7 @@ function AdminSettings() {
     try {
       const data = await getCurrentUser() as UserProfile;
       setUser(data);
+      setEmailDraft(data?.email || "");
       if (data) {
         setForm({
           first_name: data.first_name || '',
@@ -322,6 +329,33 @@ function AdminSettings() {
       showToast('Failed to save profile', false);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const saveLoginEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = emailDraft.trim();
+    if (!email) {
+      setEmailFeedback({ msg: "Enter a valid email address.", ok: false });
+      return;
+    }
+    setEmailSaving(true);
+    setEmailFeedback(null);
+    try {
+      const result = await updateLoginEmail(email);
+      rememberEmailChangeForLogin(
+        result.emailPending ? email : result.email,
+        result.emailPending,
+      );
+      await logoutFromApi();
+      window.location.href = "/admin";
+    } catch (error) {
+      setEmailFeedback({
+        msg: error instanceof Error ? error.message : "Could not update the login email.",
+        ok: false,
+      });
+    } finally {
+      setEmailSaving(false);
     }
   };
 
@@ -459,20 +493,20 @@ function AdminSettings() {
       )}
 
       {/* Header */}
-      <header className="overflow-hidden rounded-[20px] border border-blue-100 bg-card shadow-sm dark:border-blue-900/40">
+      <header className="overflow-hidden rounded-[20px] border border-emerald-100 bg-card shadow-sm dark:border-emerald-900/40">
         <div className="flex items-center gap-4 p-5 sm:p-7">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-[#15855a] dark:bg-emerald-950/40 dark:text-emerald-300">
             <SettingsIcon className="h-6 w-6" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-600 dark:text-blue-300">Administration</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#15855a] dark:text-emerald-300">Administration</p>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">Settings</h1>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
               Manage profile, platform configuration, integrations, and system access.
             </p>
           </div>
         </div>
-        <div className="h-1 bg-gradient-to-r from-blue-600 via-sky-300 to-transparent" />
+        <div className="h-1 bg-gradient-to-r from-emerald-700 via-emerald-300 to-transparent" />
       </header>
 
       <ThemeSettings />
@@ -516,9 +550,9 @@ function AdminSettings() {
 
         {/* Content Area */}
         <div className="flex-1 min-w-0">
-          <div className="mb-5 flex items-end justify-between rounded-[18px] border border-blue-100 bg-card px-5 py-4 shadow-sm dark:border-blue-900/40">
+          <div className="mb-5 flex items-end justify-between rounded-[18px] border border-emerald-100 bg-card px-5 py-4 shadow-sm dark:border-emerald-900/40">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600 dark:text-blue-300">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#15855a] dark:text-emerald-300">
                 Administration
               </p>
               <h2 className="mt-1 text-xl font-semibold text-gray-900 dark:text-white">
@@ -531,10 +565,10 @@ function AdminSettings() {
           {/* ── PROFILE ─────────────────────────────────────────── */}
           {tab === 'profile' && (
             <div className="space-y-5">
-              <section className="overflow-hidden rounded-2xl border border-gray-200 bg-card shadow-sm dark:border-border">
-                <div className="h-20 bg-[#166534] dark:bg-[#111b16]" aria-hidden="true" />
+              <section className="settings-profile-hero overflow-hidden rounded-[20px] border border-gray-200 bg-card shadow-sm dark:border-border">
+                <div className="settings-profile-cover h-20" aria-hidden="true" />
                 <div className="relative flex min-h-[120px] flex-col items-center px-5 pb-5 pt-1 text-center sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-7 sm:pl-40 sm:text-left">
-                  <div className="relative -mt-14 mb-3 grid h-[104px] w-[104px] shrink-0 place-items-center overflow-hidden rounded-full border-[5px] border-card bg-gradient-to-br from-amber-200 via-orange-100 to-emerald-100 text-3xl font-bold text-[#166534] shadow-md sm:absolute sm:left-[30px] sm:top-[-44px] sm:mb-0 sm:mt-0 sm:h-[120px] sm:w-[120px]">
+                  <div className="settings-profile-avatar relative -mt-14 mb-3 grid h-[104px] w-[104px] shrink-0 place-items-center overflow-hidden rounded-full border-[5px] border-card bg-gradient-to-br from-emerald-100 to-emerald-200 text-3xl font-bold text-[#0a5438] shadow-md sm:absolute sm:left-[30px] sm:top-[-44px] sm:mb-0 sm:mt-0 sm:h-[120px] sm:w-[120px]">
                     {form.avatar || user?.avatar ? (
                       <img
                         src={form.avatar || user?.avatar || ""}
@@ -722,6 +756,52 @@ function AdminSettings() {
                           : "—"
                       }
                     />
+                  </Section>
+                  <Section title="Login Email" icon={Mail}>
+                    <form onSubmit={saveLoginEmail} className="space-y-3">
+                      <label
+                        htmlFor="admin-login-email"
+                        className="block text-xs font-semibold text-gray-700 dark:text-gray-300"
+                      >
+                        Email address
+                      </label>
+                      <input
+                        id="admin-login-email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        maxLength={254}
+                        value={emailDraft}
+                        onChange={(event) => {
+                          setEmailDraft(event.target.value);
+                          setEmailFeedback(null);
+                        }}
+                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                      />
+                      <button
+                        type="submit"
+                        disabled={
+                          emailSaving ||
+                          !emailDraft.trim() ||
+                          emailDraft.trim().toLowerCase() === user?.email?.toLowerCase()
+                        }
+                        className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {emailSaving ? "Saving..." : "Change login email"}
+                      </button>
+                      {emailFeedback && (
+                        <p
+                          role={emailFeedback.ok ? "status" : "alert"}
+                          className={`text-sm ${
+                            emailFeedback.ok
+                              ? "text-emerald-700 dark:text-emerald-300"
+                              : "text-destructive"
+                          }`}
+                        >
+                          {emailFeedback.msg}
+                        </p>
+                      )}
+                    </form>
                   </Section>
                 </aside>
               </div>

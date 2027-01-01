@@ -1,5 +1,9 @@
 .professional-settings {
-  --settings-accent: var(--color-primary);
+  --settings-accent: #15855a;
+  --settings-accent-strong: #0f6e4a;
+  --settings-accent-soft: #e8f5ef;
+  --settings-surface-muted: #f7faf8;
+  --settings-border: #e2e8e4;
   color: var(--color-foreground);
 }
 
@@ -18,7 +22,7 @@
 .professional-settings section[class*="border"],
 .professional-settings div[class*="bg-white"][class*="border"],
 .professional-settings div[class*="bg-card"][class*="border"] {
-  border-radius: 14px;
+  border-radius: 20px;
   box-shadow: 0 1px 2px rgba(16, 42, 67, 0.03), 0 8px 24px rgba(16, 42, 67, 0.045);
 }
 
@@ -104,11 +108,6 @@
   box-shadow: 0 6px 16px color-mix(in srgb, var(--settings-accent) 18%, transparent);
 }
 
-/* Tutor profile settings */
-.professional-settings > main > section:first-of-type {
-  overflow: visible;
-}
-
 .professional-settings input[type="file"] {
   cursor: pointer;
 }
@@ -134,7 +133,7 @@
   .professional-settings section[class*="border"],
   .professional-settings div[class*="bg-white"][class*="border"],
   .professional-settings div[class*="bg-card"][class*="border"] {
-    border-radius: 12px;
+    border-radius: 14px;
   }
 }
 
@@ -142,4 +141,281 @@
 .dark .professional-settings div[class*="bg-white"][class*="border"],
 .dark .professional-settings div[class*="bg-card"][class*="border"] {
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+}
+
+.professional-settings .settings-profile-hero {
+  overflow: hidden;
+  border-color: var(--settings-border);
+  background: #fff;
+}
+
+.professional-settings .settings-profile-cover {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(115deg, #063d28 0%, #0f6e4a 48%, #1a9b6a 100%);
+}
+
+.professional-settings .settings-profile-cover::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background:
+    radial-gradient(circle at 12% 20%, rgba(255, 255, 255, 0.2), transparent 50%),
+    radial-gradient(circle at 88% 80%, rgba(255, 255, 255, 0.12), transparent 55%),
+    repeating-linear-gradient(
+      60deg,
+      transparent,
+      transparent 40px,
+      rgba(255, 255, 255, 0.03) 40px,
+      rgba(255, 255, 255, 0.03) 80px
+    );
+}
+
+.professional-settings .settings-profile-cover::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 48px;
+  content: "";
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.14), transparent);
+}
+
+.professional-settings .settings-profile-avatar {
+  border-color: #fff;
+  box-shadow: 0 8px 24px rgba(15, 110, 74, 0.25);
+}
+
+.professional-settings .settings-role-badge {
+  border: 1px solid #c6ead8;
+  background: var(--settings-accent-soft);
+  color: #0a5438;
+}
+
+.professional-settings .settings-profile-detail {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 64px;
+  border: 1px solid var(--settings-border);
+  border-radius: 12px;
+  background: var(--settings-surface-muted);
+  padding: 0.7rem 0.85rem;
+  text-decoration: none;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.professional-settings .settings-profile-detail:hover {
+  border-color: #a9d8c0;
+  background: #f2faf6;
+}
+
+.professional-settings .settings-profile-detail-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--settings-accent-soft);
+  color: var(--settings-accent-strong);
+}
+
+.professional-settings .settings-profile-detail-copy {
+  display: block;
+  min-width: 0;
+}
+
+.professional-settings .settings-profile-detail-label {
+  display: block;
+  color: #64756b;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.professional-settings .settings-profile-detail-value {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #142019;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.professional-settings .settings-upload-zone {
+  border: 1.5px dashed #cdd8d1;
+  border-radius: 16px;
+  background: var(--settings-surface-muted);
+  padding: 1rem 1.15rem;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.professional-settings .settings-upload-zone:hover {
+  border-color: var(--settings-accent);
+  background: #f2faf6;
+}
+
+.professional-settings .profile-editable-field {
+  position: relative;
+}
+
+.professional-settings .profile-editable-field input[readonly] {
+  padding-right: 2.6rem;
+  background: var(--settings-surface-muted);
+}
+
+.professional-settings .profile-editable-actions:not(.is-editing) {
+  position: absolute;
+  top: 2.3rem;
+  right: 0.5rem;
+  z-index: 1;
+  min-height: 0;
+  margin: 0;
+}
+
+.professional-settings .profile-editable-actions:not(.is-editing) button {
+  width: 30px;
+  height: 30px;
+  justify-content: center;
+  border-color: transparent;
+  padding: 0;
+  background: transparent;
+  color: #64756b;
+  font-size: 0;
+}
+
+.professional-settings .profile-editable-actions:not(.is-editing) button:hover {
+  background: var(--settings-accent-soft);
+  color: var(--settings-accent-strong);
+}
+
+.dark .professional-settings .settings-upload-zone {
+  border-color: #34493a;
+  background: #17251d;
+}
+
+.dark .professional-settings .settings-upload-zone:hover {
+  background: #1d3327;
+}
+
+.dark .professional-settings .settings-upload-zone input[type="file"] {
+  border-color: #34493a;
+  background: #111b16;
+  color: #d1d5db;
+}
+
+.dark .professional-settings .settings-upload-zone input[type="file"]::file-selector-button {
+  background: #203b2b;
+  color: #a7f3d0;
+}
+
+.dark .professional-settings .profile-editable-field input[readonly] {
+  background: #111b16;
+}
+
+.professional-settings [class~="bg-blue-600"] {
+  background-color: var(--settings-accent-strong);
+}
+
+.professional-settings [class~="bg-primary"] {
+  background-color: var(--settings-accent-strong);
+}
+
+.professional-settings [class~="hover:bg-blue-700"]:hover {
+  background-color: #0a5438;
+}
+
+.professional-settings [class~="hover:bg-primary/90"]:hover {
+  background-color: #0a5438;
+}
+
+.professional-settings [class~="bg-blue-50"] {
+  background-color: var(--settings-accent-soft);
+}
+
+.professional-settings [class~="border-blue-100"],
+.professional-settings [class~="border-blue-200"] {
+  border-color: #c6ead8;
+}
+
+.professional-settings [class~="text-blue-600"],
+.professional-settings [class~="text-blue-700"],
+.professional-settings [class~="text-blue-500"] {
+  color: var(--settings-accent-strong);
+}
+
+.professional-settings [class~="text-blue-400"] {
+  color: #34a878;
+}
+
+.professional-settings [class~="text-primary"] {
+  color: var(--settings-accent-strong);
+}
+
+.professional-settings [class~="border-gray-100"],
+.professional-settings [class~="border-gray-200"] {
+  border-color: var(--settings-border);
+}
+
+.professional-settings [class~="focus:border-blue-500"]:focus {
+  border-color: var(--settings-accent);
+}
+
+.dark .professional-settings .settings-profile-hero {
+  border-color: #293b30;
+  background: #17251d;
+}
+
+.dark .professional-settings .settings-profile-avatar {
+  border-color: #17251d;
+}
+
+.dark .professional-settings .settings-profile-detail {
+  border-color: #34493a;
+  background: #111b16;
+}
+
+.dark .professional-settings .settings-profile-detail:hover {
+  border-color: #476b54;
+  background: #17251d;
+}
+
+.dark .professional-settings .settings-profile-detail-icon {
+  background: rgba(21, 133, 90, 0.2);
+  color: #6ee7b7;
+}
+
+.dark .professional-settings .settings-profile-detail-label {
+  color: #a6b8aa;
+}
+
+.dark .professional-settings .settings-profile-detail-value {
+  color: #f3f4f6;
+}
+
+.dark .professional-settings [class~="dark:bg-blue-500"] {
+  background-color: #0f6e4a;
+}
+
+.dark .professional-settings [class~="dark:bg-blue-950/40"],
+.dark .professional-settings [class~="dark:bg-blue-900/20"],
+.dark .professional-settings [class~="dark:bg-blue-900/30"] {
+  background-color: rgba(21, 133, 90, 0.2);
+}
+
+.dark .professional-settings [class~="dark:border-blue-900/40"],
+.dark .professional-settings [class~="dark:border-blue-800"] {
+  border-color: #34493a;
+}
+
+.dark .professional-settings [class~="dark:text-blue-300"],
+.dark .professional-settings [class~="dark:text-blue-400"] {
+  color: #6ee7b7;
 }

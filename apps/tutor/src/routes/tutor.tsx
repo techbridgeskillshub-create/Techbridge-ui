@@ -1,5 +1,6 @@
 // apps/tutor/src/routes/tutor.tsx
-import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, useRouter, useRouterState } from "@tanstack/react-router";
+import { useEffect } from "react";
 import {
   Award,
   BookOpen,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { PortalShell } from "@/components/portal-shell";
 import { TutorAuthPage } from "@/components/tutor-auth-page";
+import { useAuth } from "@/lib/auth";
 
 const NAV_SECTIONS = [
   {
@@ -79,9 +81,17 @@ export const Route = createFileRoute("/tutor")({
 });
 
 function TutorLayout() {
+  const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const normalizedPath =
     pathname !== "/" && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  const { isAuthenticated, isLoading } = useAuth();
+
+  useEffect(() => {
+    if (normalizedPath === "/tutor" && !isLoading && isAuthenticated) {
+      void router.navigate({ to: "/tutor/dashboard" });
+    }
+  }, [isAuthenticated, isLoading, normalizedPath, router]);
 
   if (normalizedPath === "/tutor") {
     return <TutorAuthPage />;

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { mapWithConcurrency } from "../../../async";
 import {
   BookOpen,
   CheckCircle2,
@@ -144,61 +145,68 @@ function TutorAssignments() {
     setError(null);
     try {
       const courseList = await getTutorCourses();
-      const courseModules = await Promise.all(
-        courseList.map(async (course) => ({
-          course,
-          modules: (await getCourseModules(course.id)).map((module: ModuleRecord) => ({
-            id: String(module.id),
-            title: String(module.title ?? "Module"),
-            lessons: (module.lessons ?? [])
-              .map((lesson, index) => ({
-                id: String(lesson.id ?? ""),
-                title: String(lesson.title ?? `Lesson ${index + 1}`),
-              }))
-              .filter((lesson) => lesson.id),
-          })),
+      const courseModules = await mapWithConcurrency(courseList, 3, async (course) => ({
+        course,
+        modules: (await getCourseModules(course.id)).map((module: ModuleRecord) => ({
+          id: String(module.id),
+          title: String(module.title ?? "Module"),
+          lessons: (module.lessons ?? [])
+            .map((lesson, index) => ({
+              id: String(lesson.id ?? ""),
+              title: String(lesson.title ?? `Lesson ${index + 1}`),
+            }))
+            .filter((lesson) => lesson.id),
         })),
-      );
+      }));
       setCourses(courseList);
       setModulesByCourse(
         Object.fromEntries(courseModules.map(({ course, modules }) => [course.id, modules])),
       );
-      const groups = await Promise.all(
-        courseModules.flatMap(({ course, modules }) =>
-          modules.map(async (module) => ({
+      const moduleItems = courseModules.flatMap(({ course, modules }) =>
+        modules.map((module) => ({ course, module })),
+      );
+      const groups = await mapWithConcurrency(moduleItems, 3, async ({ course, module }) => ({
+        course,
+        module,
+        assignments: await getModuleAssignments(module.id),
+      }));
+      const assignmentItems = groups.flatMap(
+        ({ course, module, assignments: moduleAssignments }) =>
+          moduleAssignments.map((assignment: AssignmentRecord) => ({
             course,
             module,
-            assignments: await getModuleAssignments(module.id),
+            assignment,
           })),
-        ),
       );
-      const hydrated = await Promise.all(
-        groups.flatMap(({ course, module, assignments: moduleAssignments }) =>
-          moduleAssignments.map(async (assignment: AssignmentRecord) => {
-            const id = String(assignment.id ?? "");
-            const submissions = (await getAssignmentSubmissions(id)) as Submission[];
-            const assignedLessonId = String(
-              assignment.lesson_id ?? module.lessons[module.lessons.length - 1]?.id ?? "",
-            );
-            return {
-              id,
-              title: String(assignment.title ?? "Assignment"),
-              instructions: String(assignment.questions ?? ""),
-              courseId: course.id,
-              courseTitle: course.title,
-              moduleTitle: module.title,
-              moduleId: module.id,
-              lessonTitle:
-                module.lessons.find((lesson) => lesson.id === assignedLessonId)?.title ?? "",
-              lessonId: assignedLessonId,
-              totalScore:
-                assignment.total_score == null ? null : Number(assignment.total_score),
-              passMark:
-                assignment.pass_mark == null ? 50 : Number(assignment.pass_mark),
-              submissions,
-            } satisfies ManagedAssignment;
-          }),
-        ),
+      const hydrated = await mapWithConcurrency(
+        assignmentItems,
+        3,
+        async ({ course, module, assignment }) => {
+          const id = String(assignment.id ?? "");
+          const submissions = (await getAssignmentSubmissions(id)) as Submission[];
+          const assignedLessonId = String(
+            assignment.lesson_id ?? module.lessons[module.lessons.length - 1]?.id ?? "",
+          );
+          return {
+            id,
+            title: String(assignment.title ?? "Assignment"),
+            instructions: String(assignment.questions ?? ""),
+            courseId: course.id,
+            courseTitle: course.title,
+            moduleTitle: module.title,
+            moduleId: module.id,
+            lessonTitle:
+              module.lessons.find(
+                (lesson: { id: string; title: string }) => lesson.id === assignedLessonId,
+              )?.title ?? "",
+            lessonId: assignedLessonId,
+            totalScore:
+              assignment.total_score == null ? null : Number(assignment.total_score),
+            passMark:
+              assignment.pass_mark == null ? 50 : Number(assignment.pass_mark),
+            submissions,
+          } satisfies ManagedAssignment;
+        },
       );
       setAssignments(hydrated);
       setCourseId((current) => current || courseList[0]?.id || "");

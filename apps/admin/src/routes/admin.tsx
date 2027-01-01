@@ -126,17 +126,18 @@ function AdminLayout() {
   }, []);
 
   useEffect(() => {
-    // No need to check auth on the login page itself.
-    if (onLoginPage) {
+    const session = getStoredSession();
+    const hasStoredSession = Boolean(session?.access || session?.refresh);
+
+    if (onLoginPage && !hasStoredSession) {
       setChecking(false);
       return;
     }
 
-    const session = getStoredSession();
-    if (!session?.access || (isAccessTokenExpired(session.access) && !session.refresh)) {
-      clearStoredSession();
+    if ((!session?.access || isAccessTokenExpired(session.access)) && !session?.refresh) {
+      if (hasStoredSession) clearStoredSession();
       setChecking(false);
-      void router.navigate({ to: "/admin" });
+      if (!onLoginPage) void router.navigate({ to: "/admin" });
       return;
     }
 
@@ -149,7 +150,8 @@ function AdminLayout() {
 
         const role = typeof me?.role === "string" ? me.role.toLowerCase() : "";
         if (!me || !ALLOWED_ROLES.includes(role)) {
-          await router.navigate({ to: "/admin" });
+          clearStoredSession();
+          if (!onLoginPage) await router.navigate({ to: "/admin" });
           return;
         }
 
@@ -160,9 +162,10 @@ function AdminLayout() {
           initials: getInitials(displayName),
           avatar: typeof me.avatar === "string" ? me.avatar : null,
         });
+        if (onLoginPage) await router.navigate({ to: "/admin/dashboard" });
       } catch (error) {
         console.error('Auth check failed:', error);
-        if (!cancelled) {
+        if (!cancelled && !onLoginPage) {
           await router.navigate({ to: "/admin" });
         }
       } finally {

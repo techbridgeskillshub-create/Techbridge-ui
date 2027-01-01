@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { mapWithConcurrency } from "../../../async";
 import {
   BookOpen,
   CheckCircle,
@@ -152,55 +153,60 @@ function TutorQuizzes() {
     setError(null);
     try {
       const courseList = await getTutorCourses();
-      const courseModules = await Promise.all(
-        courseList.map(async (course) => ({
-          course,
-          modules: (await getCourseModules(course.id)).map((module: ModuleRecord) => ({
-            id: String(module.id),
-            title: String(module.title ?? "Module"),
-            lessons: (module.lessons ?? []).map((lesson) => ({
-              id: String(lesson.id),
-              title: String(lesson.title ?? "Lesson"),
-            })),
+      const courseModules = await mapWithConcurrency(courseList, 3, async (course) => ({
+        course,
+        modules: (await getCourseModules(course.id)).map((module: ModuleRecord) => ({
+          id: String(module.id),
+          title: String(module.title ?? "Module"),
+          lessons: (module.lessons ?? []).map((lesson) => ({
+            id: String(lesson.id),
+            title: String(lesson.title ?? "Lesson"),
           })),
         })),
-      );
+      }));
       setCourses(courseList);
       setModulesByCourse(
         Object.fromEntries(courseModules.map(({ course, modules }) => [course.id, modules])),
       );
-      const quizGroups = await Promise.all(
-        courseModules.flatMap(({ course, modules }) =>
-          modules.flatMap((module) =>
-            module.lessons.map(async (lesson) => {
-              const lessonQuizzes = await getTutorLessonQuizzes(lesson.id);
-              return Promise.all(
-                lessonQuizzes.map(async (quiz) => {
-                  const [questions, attempts] = await Promise.all([
-                    getTutorQuizQuestions(quiz.id),
-                    getQuizAttempts(quiz.id),
-                  ]);
-                  return {
-                    id: quiz.id,
-                    courseId: course.id,
-                    moduleId: module.id,
-                    lessonId: lesson.id,
-                    title: quiz.title,
-                    objectives: quiz.objectives,
-                    courseTitle: course.title,
-                    moduleTitle: module.title,
-                    lessonTitle: lesson.title,
-                    durationMinutes: quiz.durationMinutes,
-                    questionCount: questions.length,
-                    attempts: attempts as QuizAttempt[],
-                  } satisfies TutorQuiz;
-                }),
-              );
-            }),
-          ),
+      const lessons = courseModules.flatMap(({ course, modules }) =>
+        modules.flatMap((module) =>
+          module.lessons.map((lesson) => ({ course, module, lesson })),
         ),
       );
-      setQuizzes(quizGroups.flat(2));
+      const lessonQuizGroups = await mapWithConcurrency(
+        lessons,
+        3,
+        async ({ course, module, lesson }) => {
+          const lessonQuizzes = await getTutorLessonQuizzes(lesson.id);
+          return lessonQuizzes.map((quiz) => ({ course, module, lesson, quiz }));
+        },
+      );
+      const quizItems = lessonQuizGroups.flat();
+      const quizzes = await mapWithConcurrency(
+        quizItems,
+        3,
+        async ({ course, module, lesson, quiz }) => {
+          const [questions, attempts] = await Promise.all([
+            getTutorQuizQuestions(quiz.id),
+            getQuizAttempts(quiz.id),
+          ]);
+          return {
+            id: quiz.id,
+            courseId: course.id,
+            moduleId: module.id,
+            lessonId: lesson.id,
+            title: quiz.title,
+            objectives: quiz.objectives,
+            courseTitle: course.title,
+            moduleTitle: module.title,
+            lessonTitle: lesson.title,
+            durationMinutes: quiz.durationMinutes,
+            questionCount: questions.length,
+            attempts: attempts as QuizAttempt[],
+          } satisfies TutorQuiz;
+        },
+      );
+      setQuizzes(quizzes);
       setCourseId((current) => current || courseList[0]?.id || "");
       const firstModule = courseModules[0]?.modules[0];
       setModuleId((current) => current || firstModule?.id || "");

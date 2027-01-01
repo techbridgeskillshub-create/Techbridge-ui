@@ -27,7 +27,7 @@ import { logDashboardTiming } from "../../../api-timing";
 import { getPublishedTutorCourses, getTutorAnalytics, type Course } from "@/lib/api";
 import { TutorDashboardSkeleton } from "@/components/tutor-page-skeleton";
 import { useAuth } from "@/lib/auth";
-import { AdSenseSlot } from "../../../adsense";
+// import { AdSenseSlot } from "../../../adsense"; Temporarily disabled.
 
 export const Route = createFileRoute("/tutor/dashboard")({
   component: TutorDashboard,
@@ -233,7 +233,9 @@ export function TutorDashboard() {
         ))}
       </section>
 
+      {/*
       <AdSenseSlot placement="in-content" className="my-6" />
+      */}
 
       <section
         className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
