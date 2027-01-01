@@ -1392,6 +1392,25 @@ html[data-theme] [role="dialog"] [role="document"],
 html[data-theme] [role="dialog"] header {
   border-color: var(--border-subtle) !important;
 }
+@media (max-width: 1023px) {
+  html[data-theme] .portal-mobile-sidebar,
+  html[data-theme] .student-mobile-sidebar {
+    border-color: var(--border-subtle) !important;
+    background: var(--bg-sidebar) !important;
+    background-color: var(--bg-sidebar) !important;
+    color: var(--text-inverse) !important;
+  }
+
+  html[data-theme] .portal-mobile-sidebar .portal-sidebar-profile,
+  html[data-theme] .portal-mobile-sidebar .portal-sidebar-nav,
+  html[data-theme] .portal-mobile-sidebar .portal-sidebar-footer,
+  html[data-theme] .student-mobile-sidebar .student-sidebar-profile,
+  html[data-theme] .student-mobile-sidebar .student-sidebar-nav,
+  html[data-theme] .student-mobile-sidebar .student-sidebar-footer {
+    background: var(--bg-sidebar) !important;
+    background-color: var(--bg-sidebar) !important;
+  }
+}
 html[data-theme] [data-radix-popper-content-wrapper] {
   --tw-shadow: var(--shadow-lg);
 }
